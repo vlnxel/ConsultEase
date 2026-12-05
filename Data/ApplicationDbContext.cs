@@ -38,5 +38,18 @@ namespace ConsultEase.Data
         // Communication
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<SystemRating> SystemRatings { get; set; }
+
+     protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    base.OnModelCreating(modelBuilder);
+
+    // Prevent multiple cascade delete paths in SQL Server
+    foreach (var relationship in modelBuilder.Model.GetEntityTypes()
+        .SelectMany(e => e.GetForeignKeys()))
+    {
+        relationship.DeleteBehavior = DeleteBehavior.Restrict;
+    }
+}
+
     }
 }

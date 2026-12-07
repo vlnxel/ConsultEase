@@ -1,0 +1,146 @@
+@model ConsultEase.Models.ViewModels.MyAppointmentsViewModel
+@using ConsultEase.Models.Enums
+
+@{
+    ViewData["Title"] = "My Appointments";
+    var currentFilter = string.IsNullOrWhiteSpace(Model.StatusFilter) ? "All" : Model.StatusFilter;
+    var statuses = new[] { "All", "Pending", "Approved", "Declined", "Completed" };
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h2 class="h4 mb-1">My Consultation Appointments</h2>
+            <p class="text-muted small mb-0">Track your requested consultations, professor status updates, and ticket notes.</p>
+        </div>
+        <a asp-action="Index" asp-controller="Student" class="btn btn-primary btn-sm">
+            + Book New Consultation
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Status Filter Pills -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        @foreach (var st in statuses)
+        {
+            var isActive = string.Equals(currentFilter, st, StringComparison.OrdinalIgnoreCase);
+            var btnClass = isActive ? "btn-dark" : "btn-outline-secondary";
+
+            <a asp-action="MyAppointments"
+               asp-controller="Student"
+               asp-route-status="@(st == "All" ? null : st)"
+               class="btn @btnClass btn-sm">
+                @st
+            </a>
+        }
+    </div>
+
+    @if (!Model.Appointments.Any())
+    {
+        <div class="alert alert-info">
+            No consultation appointments found for this filter.
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var appt in Model.Appointments)
+            {
+                var startFormatted = DateTime.Today.Add(appt.StartTime).ToString("hh:mm tt");
+                var endFormatted = DateTime.Today.Add(appt.EndTime).ToString("hh:mm tt");
+
+                var badgeClass = appt.AppointmentStatus switch
+                {
+                    AppointmentStatusType.Approved => "bg-success",
+                    AppointmentStatusType.Declined => "bg-danger",
+                    AppointmentStatusType.Completed => "bg-primary",
+                    _ => "bg-warning text-dark"
+                };
+
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <h5 class="card-title mb-0">@appt.ProfessorName</h5>
+                                <div class="small text-muted">
+                                    Faculty No.: @appt.FacultyNumber
+                                    @if (appt.ConsultationDate != DateTime.MinValue)
+                                    {
+                                        <span>
+                                            &bull; @appt.ConsultationDate.ToString("ddd, MMM dd, yyyy")
+                                            (@startFormatted &ndash; @endFormatted)
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+
+                            <span class="badge @badgeClass">@appt.AppointmentStatus</span>
+                        </div>
+
+                        <div class="small text-muted mb-2">
+                            Format: <strong>@appt.ConsultationType</strong>
+                            @if (!string.IsNullOrWhiteSpace(appt.RoomLocation))
+                            {
+                                <span>&bull; Room: @appt.RoomLocation</span>
+                            }
+                            @if (appt.AppointmentStatus == AppointmentStatusType.Approved && !string.IsNullOrWhiteSpace(appt.MeetingLink))
+                            {
+                                <span>&bull; <a href="@appt.MeetingLink" target="_blank" rel="noopener noreferrer">Join Meeting Link</a></span>
+                            }
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="small text-muted fw-semibold">Purpose</div>
+                            <div>@appt.AppointmentPurpose</div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(appt.AttachmentPath))
+                        {
+                            <div class="mb-2">
+                                <a href="@appt.AttachmentPath" target="_blank" rel="noopener noreferrer" class="small">
+                                    View Attached File
+                                </a>
+                            </div>
+                        }
+
+                        <div class="small text-muted mb-3">
+                            Submitted on @appt.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt")
+                        </div>
+
+                        <!-- Remarks / Notes Thread -->
+                        <div class="border-top pt-3">
+                            <div class="small fw-semibold mb-2">Notes &amp; Remarks (@appt.Remarks.Count)</div>
+
+                            @if (!appt.Remarks.Any())
+                            {
+                                <div class="small text-muted">No remarks posted yet.</div>
+                            }
+                            else
+                            {
+                                <div class="d-flex flex-column gap-2">
+                                    @foreach (var remark in appt.Remarks)
+                                    {
+                                        <div class="bg-light rounded p-2 small">
+                                            <div class="d-flex justify-content-between">
+                                                <strong>@remark.AuthorName</strong>
+                                                <span class="text-muted">@remark.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt")</span>
+                                            </div>
+                                            <div class="mt-1">@remark.Message</div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

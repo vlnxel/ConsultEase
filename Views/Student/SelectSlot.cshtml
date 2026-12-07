@@ -1,0 +1,145 @@
+@model ConsultEase.Models.ViewModels.SlotSelectionViewModel
+
+@{
+    ViewData["Title"] = "Select Date & Time Slot";
+}
+
+<div class="container py-4">
+    <div class="mb-3">
+        <a asp-action="Index" asp-controller="Student" class="btn btn-link px-0 text-decoration-none">
+            &larr; Back to Professor Directory
+        </a>
+    </div>
+
+    <!-- Professor Summary Header -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h4 mb-1">@Model.ProfessorName</h2>
+            <div class="text-muted small">
+                Faculty No.: <strong>@Model.FacultyNumber</strong>
+                @if (!string.IsNullOrWhiteSpace(Model.Email))
+                {
+                    <span class="ms-2">&bull; @Model.Email</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (!Model.AvailableDates.Any())
+    {
+        <div class="alert alert-info">
+            This professor has no open consultation dates available at the moment.
+        </div>
+    }
+    else
+    {
+        <!-- Date Picker Selector -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <label class="form-label fw-semibold d-block mb-2">1. Choose an Available Date</label>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var availableDate in Model.AvailableDates)
+                    {
+                        var isSelected = Model.SelectedDate.HasValue && Model.SelectedDate.Value.Date == availableDate.Date;
+                        var btnClass = isSelected ? "btn-primary" : "btn-outline-primary";
+
+                        <a asp-action="SelectSlot"
+                           asp-controller="Student"
+                           asp-route-professorId="@Model.ProfessorId"
+                           asp-route-date="@availableDate.ToString("yyyy-MM-dd")"
+                           class="btn @btnClass btn-sm">
+                            @availableDate.ToString("ddd, MMM dd, yyyy")
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Time Slots for Selected Date -->
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title mb-3">
+                    2. Available Time Slots
+                    @if (Model.SelectedDate.HasValue)
+                    {
+                        <span class="text-muted fs-6 fw-normal">
+                            for @Model.SelectedDate.Value.ToString("MMMM dd, yyyy")
+                        </span>
+                    }
+                </h5>
+
+                @if (!Model.Slots.Any())
+                {
+                    <div class="alert alert-warning mb-0">
+                        No consultation time slots found for the selected date.
+                    </div>
+                }
+                else
+                {
+                    <div class="list-group">
+                        @foreach (var slot in Model.Slots)
+                        {
+                            var startFormatted = DateTime.Today.Add(slot.StartTime).ToString("hh:mm tt");
+                            var endFormatted = DateTime.Today.Add(slot.EndTime).ToString("hh:mm tt");
+
+                            <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
+                                <div>
+                                    <div class="fw-semibold">
+                                        @startFormatted &ndash; @endFormatted
+                                        <span class="badge bg-secondary ms-2">@slot.ConsultationType</span>
+                                    </div>
+
+                                    <div class="small text-muted mt-1">
+                                        @if (!string.IsNullOrWhiteSpace(slot.RoomLocation))
+                                        {
+                                            <span>Location: @slot.RoomLocation</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(slot.MeetingLink))
+                                        {
+                                            <span>Online Consultation</span>
+                                        }
+                                        <span class="ms-2">
+                                            &bull; Slots left: <strong>@slot.RemainingSlots</strong> / @slot.MaxStudents
+                                        </span>
+                                    </div>
+
+                                    @if (slot.IsUnavailableByProfessor)
+                                    {
+                                        <div class="small text-danger mt-1">Professor marked this date as unavailable.</div>
+                                    }
+                                    else if (slot.IsClosed)
+                                    {
+                                        <div class="small text-danger mt-1">This slot is currently closed.</div>
+                                    }
+                                    else if (slot.RemainingSlots <= 0)
+                                    {
+                                        <div class="small text-warning mt-1">This slot is already full.</div>
+                                    }
+                                </div>
+
+                                <div>
+                                    @if (slot.IsBookable)
+                                    {
+                                        <!-- Next step: wire this link to Feature #5 (Appointment Request Form) -->
+                                        <a asp-action="BookAppointment"
+                                           asp-controller="Student"
+                                           asp-route-consultationId="@slot.ConsultationId"
+                                           class="btn btn-primary btn-sm">
+                                            Select Slot
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled="disabled">
+                                            Unavailable
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

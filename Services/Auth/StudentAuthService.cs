@@ -102,7 +102,7 @@ namespace ConsultEase.Services.Auth
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
-            var student = new Student
+            var student = new ConsultEase.Models.Accounts.Student
             {
                 UserId = user.UserId,
                 SectionId = sectionId.Value,

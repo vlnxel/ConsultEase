@@ -1,19 +1,115 @@
+@model ConsultEase.Models.ViewModels.ProfessorSearchViewModel
+
 @{
-    ViewData["Title"] = "Student Home — ConsultEase";
+    ViewData["Title"] = "Find a Professor";
 }
 
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h3 fw-bold mb-1">Student Portal Home</h1>
-            <p class="text-muted mb-0">Welcome, @(User.Identity?.Name ?? "Student").</p>
+            <h2 class="mb-1">Find a Consultation Professor</h2>
+            <p class="text-muted mb-0">Search by name or faculty number, or filter by course.</p>
         </div>
-        <form asp-controller="Account" asp-action="Logout" method="post">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
-        </form>
     </div>
-    <div class="card border-0 shadow-sm p-4">
-        <p class="mb-0 text-muted">Browse available faculty consultation slots and manage your consultation requests here.</p>
+
+    <!-- Search and Course Filter Form -->
+    <form asp-action="Index" asp-controller="Student" method="get" class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label for="search" class="form-label">Search Professor or Course</label>
+                    <input type="text"
+                           id="search"
+                           name="search"
+                           value="@Model.SearchQuery"
+                           class="form-control"
+                           placeholder="e.g. Dela Cruz, 2024-001, CS 101..." />
+                </div>
+
+                <div class="col-md-4">
+                    <label for="courseId" class="form-label">Filter by Course</label>
+                    <select id="courseId" name="courseId" class="form-select">
+                        <option value="">All Courses</option>
+                        @foreach (var course in Model.CourseOptions)
+                        {
+                            if (Model.SelectedCourseId == course.CourseId)
+                            {
+                                <option value="@course.CourseId" selected="selected">@course.DisplayText</option>
+                            }
+                            else
+                            {
+                                <option value="@course.CourseId">@course.DisplayText</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">Filter</button>
+                    <a asp-action="Index" asp-controller="Student" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Results Count -->
+    <div class="mb-3 text-muted small">
+        Showing <strong>@Model.Professors.Count</strong> verified professor(s)
     </div>
+
+    <!-- Professor Results -->
+    @if (!Model.Professors.Any())
+    {
+        <div class="alert alert-info">
+            No professors matched your search or filter criteria. Try clearing the filter or searching another keyword.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var prof in Model.Professors)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title mb-1">@prof.FullName</h5>
+                            <div class="text-muted small mb-2">Faculty No.: @prof.FacultyNumber</div>
+
+                            @if (!string.IsNullOrWhiteSpace(prof.Email))
+                            {
+                                <div class="small text-secondary mb-3">@prof.Email</div>
+                            }
+
+                            <div class="mb-3">
+                                <div class="small fw-semibold mb-1">Courses Handled:</div>
+                                @if (prof.Courses.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var courseLabel in prof.Courses)
+                                        {
+                                            <span class="badge bg-light text-dark border">@courseLabel</span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">No active courses listed</span>
+                                }
+                            </div>
+
+                            <div class="mt-auto pt-2">
+                                <!-- Next step: wire this link to Feature #4 (Date/Time Picker) -->
+                                <a asp-action="SelectSlot"
+                                   asp-controller="Student"
+                                   asp-route-professorId="@prof.ProfessorId"
+                                   class="btn btn-outline-primary btn-sm w-100">
+                                    View Schedule &amp; Book
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
 </div>

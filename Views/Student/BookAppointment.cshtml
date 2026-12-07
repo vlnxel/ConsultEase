@@ -1,0 +1,121 @@
+@model ConsultEase.Models.ViewModels.AppointmentRequestViewModel
+
+@{
+    ViewData["Title"] = "Request Consultation Appointment";
+    var startFormatted = DateTime.Today.Add(Model.StartTime).ToString("hh:mm tt");
+    var endFormatted = DateTime.Today.Add(Model.EndTime).ToString("hh:mm tt");
+}
+
+<div class="container py-4">
+    <div class="mb-3">
+        <a asp-action="SelectSlot"
+           asp-controller="Student"
+           asp-route-professorId="@Model.ProfessorId"
+           asp-route-date="@Model.ConsultationDate.ToString("yyyy-MM-dd")"
+           class="btn btn-link px-0 text-decoration-none">
+            &larr; Back to Time Slots
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Slot & Professor Summary -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Selected Consultation Slot</h5>
+
+                    <div class="mb-2">
+                        <div class="small text-muted">Professor</div>
+                        <div class="fw-semibold">@Model.ProfessorName</div>
+                        <div class="small text-muted">Faculty No.: @Model.FacultyNumber</div>
+                    </div>
+
+                    <div class="mb-2">
+                        <div class="small text-muted">Date</div>
+                        <div class="fw-semibold">@Model.ConsultationDate.ToString("dddd, MMMM dd, yyyy")</div>
+                    </div>
+
+                    <div class="mb-2">
+                        <div class="small text-muted">Time</div>
+                        <div class="fw-semibold">@startFormatted &ndash; @endFormatted</div>
+                    </div>
+
+                    <div class="mb-2">
+                        <div class="small text-muted">Format</div>
+                        <span class="badge bg-secondary">@Model.ConsultationType</span>
+                        @if (!string.IsNullOrWhiteSpace(Model.RoomLocation))
+                        {
+                            <div class="small text-muted mt-1">Room: @Model.RoomLocation</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.MeetingLink))
+                        {
+                            <div class="small text-muted mt-1">Online Meeting Link available upon approval</div>
+                        }
+                    </div>
+
+                    <div>
+                        <div class="small text-muted">Remaining Capacity</div>
+                        <div class="fw-semibold">@Model.RemainingSlots / @Model.MaxStudents slot(s) left</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Appointment Request Form -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h4 class="card-title mb-3">Submit Appointment Request</h4>
+
+                    <form asp-action="BookAppointment"
+                          asp-controller="Student"
+                          method="post"
+                          enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="ConsultationId" />
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="AppointmentPurpose" class="form-label"></label>
+                            <textarea asp-for="AppointmentPurpose"
+                                      rows="5"
+                                      class="form-control"
+                                      placeholder="Briefly describe what you need help with (e.g., thesis topic review, grade clarification, project guidance)..."></textarea>
+                            <span asp-validation-for="AppointmentPurpose" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="AttachmentFile" class="form-label"></label>
+                            <input asp-for="AttachmentFile"
+                                   type="file"
+                                   class="form-control"
+                                   accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" />
+                            <div class="form-text">
+                                Optional. Accepted formats: PDF, DOC, DOCX, PNG, JPG, JPEG, TXT (up to 10 MB).
+                            </div>
+                            <span asp-validation-for="AttachmentFile" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-action="SelectSlot"
+                               asp-controller="Student"
+                               asp-route-professorId="@Model.ProfessorId"
+                               asp-route-date="@Model.ConsultationDate.ToString("yyyy-MM-dd")"
+                               class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary" @(Model.RemainingSlots <= 0 ? "disabled" : null)>
+                                Submit Request
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,6 +1,7 @@
 using ConsultEase.Data;
 using ConsultEase.Services.Admin;
 using ConsultEase.Services.Auth;
+using ConsultEase.Services.Scheduling;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,7 @@ builder.Services.AddScoped<IAdminAuthService, AdminAuthService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IAdminFacultyService, AdminFacultyService>();
 builder.Services.AddScoped<IAdminAcademicService, AdminAcademicService>();
+builder.Services.AddScoped<IProfessorScheduleService, ProfessorScheduleService>();
 builder.Services.AddScoped<IAdminDashboardNotifier, SignalRAdminDashboardNotifier>();
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IPasswordResetTokenService, PasswordResetTokenService>();

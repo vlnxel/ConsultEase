@@ -1,0 +1,213 @@
+@using ConsultEase.Models.Enums
+@model ConsultEase.Models.ViewModels.ProfessorScheduleViewModel
+@{
+    Layout = "_ProfessorLayout";
+    ViewData["Title"] = "Office Hours";
+    ViewData["ActiveNav"] = "hours";
+    bool isOnline = Model.Input.ConsultationType == ConsultationFormat.Online;
+    string todayValue = DateTime.Today.ToString("yyyy-MM-dd");
+    string FormatTime(TimeSpan t) => DateTime.Today.Add(t).ToString("h:mm tt");
+    string dateValue = Model.Input.ConsultationDate?.ToString("yyyy-MM-dd") ?? "";
+    string startValue = Model.Input.StartTime.HasValue ? Model.Input.StartTime.Value.ToString("hh\\:mm") : "";
+    string endValue = Model.Input.EndTime.HasValue ? Model.Input.EndTime.Value.ToString("hh\\:mm") : "";
+}
+
+<div class="mb-4">
+    <h1 class="pro-page-title mb-1">Office Hours</h1>
+    <p class="pro-subtle mb-0">Post open consultation windows for students to book.</p>
+</div>
+
+@if (TempData["ScheduleSuccess"] is string okMsg)
+{
+    <div class="alert alert-success" role="alert">@okMsg</div>
+}
+@if (TempData["ScheduleError"] is string errMsg)
+{
+    <div class="alert alert-danger" role="alert">@errMsg</div>
+}
+@if (ViewBag.SlotError is string slotErr)
+{
+    <div class="alert alert-danger" role="alert">@slotErr</div>
+}
+@if (!Model.IsVerified)
+{
+    <div class="alert alert-warning" role="alert">
+        Your account is waiting for admin verification. You can post slots once it is verified.
+    </div>
+}
+
+<div class="row g-4">
+
+    <div class="col-lg-5">
+        <div class="pro-card p-4">
+            <h2 class="pro-card-title mb-3">New Consultation Slot</h2>
+
+            <form asp-action="CreateSlot" method="post" novalidate>
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label asp-for="Input.ConsultationDate" class="form-label">Date</label>
+                    <input asp-for="Input.ConsultationDate" type="date" class="form-control" min="@todayValue" value="@dateValue" />
+                    <span asp-validation-for="Input.ConsultationDate" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label asp-for="Input.StartTime" class="form-label">Start time</label>
+                        <input asp-for="Input.StartTime" type="time" class="form-control" value="@startValue" />
+                        <span asp-validation-for="Input.StartTime" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Input.EndTime" class="form-label">End time</label>
+                        <input asp-for="Input.EndTime" type="time" class="form-control" value="@endValue" />
+                        <span asp-validation-for="Input.EndTime" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.MaxStudents" class="form-label">Max students</label>
+                    <input asp-for="Input.MaxStudents" type="number" min="1" max="50" class="form-control" />
+                    <span asp-validation-for="Input.MaxStudents" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label d-block">Consultation type</label>
+                    <div class="btn-group w-100 pro-toggle" role="group">
+                        <input type="radio" class="btn-check" name="Input.ConsultationType" id="typeF2F"
+                               value="@((int)ConsultationFormat.FaceToFace)" @(isOnline ? "" : "checked") />
+                        <label class="btn" for="typeF2F">Face-to-Face</label>
+
+                        <input type="radio" class="btn-check" name="Input.ConsultationType" id="typeOnline"
+                               value="@((int)ConsultationFormat.Online)" @(isOnline ? "checked" : "") />
+                        <label class="btn" for="typeOnline">Online</label>
+                    </div>
+                </div>
+
+                <div class="mb-3" id="roomGroup" style="@(isOnline ? "display:none" : "")">
+                    <label asp-for="Input.RoomLocation" class="form-label">Room / Office</label>
+                    <input asp-for="Input.RoomLocation" class="form-control" placeholder="e.g., E408" maxlength="100" />
+                    <span asp-validation-for="Input.RoomLocation" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4" id="linkGroup" style="@(isOnline ? "" : "display:none")">
+                    <label asp-for="Input.MeetingLink" class="form-label">Meeting link</label>
+                    <input asp-for="Input.MeetingLink" class="form-control" placeholder="https://meet.google.com/..." maxlength="500" />
+                    <span asp-validation-for="Input.MeetingLink" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-maroon w-100" @(Model.IsVerified ? "" : "disabled")>Post Slot</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="pro-card-title mb-0">Upcoming Slots</h2>
+            <span class="pro-subtle small fw-medium">Showing @Model.UpcomingSlots.Count upcoming @(Model.UpcomingSlots.Count == 1 ? "slot" : "slots")</span>
+        </div>
+
+        @if (!Model.UpcomingSlots.Any())
+        {
+            <div class="pro-card p-4">
+                <p class="pro-subtle mb-0">No upcoming slots yet. Use the form to post your first one.</p>
+            </div>
+        }
+        else
+        {
+            <div class="pro-table-wrap">
+                <table class="table pro-table">
+                    <thead>
+                        <tr>
+                            <th>Date &amp; Time</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var slot in Model.UpcomingSlots)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@slot.Date.ToString("ddd, MMM d")</div>
+                                    <div class="pro-subtle small">@FormatTime(slot.StartTime) – @FormatTime(slot.EndTime)</div>
+                                </td>
+                                <td>
+                                    @if (slot.Format == ConsultationFormat.FaceToFace)
+                                    {
+                                        <span class="pill pill-f2f">Face-to-Face</span>
+                                        <div class="pro-subtle small mt-1">@slot.RoomLocation</div>
+                                    }
+                                    else
+                                    {
+                                        <span class="pill pill-online">Online</span>
+                                        <div class="small mt-1"><a href="@slot.MeetingLink" target="_blank" rel="noopener noreferrer">Meeting link</a></div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (slot.IsClosed)
+                                    {
+                                        <span class="pill pill-closed">Closed</span>
+                                    }
+                                    else if (slot.IsFull)
+                                    {
+                                        <span class="pill pill-full">Full</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="pill pill-open">Open</span>
+                                    }
+                                    <div class="pro-subtle small mt-1">@slot.BookedCount / @slot.MaxStudents booked</div>
+                                </td>
+                                <td class="text-end">
+                                    @if (!slot.HasBookings)
+                                    {
+                                        <form asp-action="DeleteSlot" method="post" class="m-0" onsubmit="return confirm('Remove this slot?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="consultationId" value="@slot.ConsultationId" />
+                                            <button type="submit" class="btn btn-outline-soft btn-sm px-3">Remove</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (Model.PastSlots.Any())
+        {
+            <h2 class="pro-card-title mt-4 mb-3">Recent Past Slots</h2>
+            <div class="pro-card p-4">
+                <ul class="list-unstyled mb-0 small pro-subtle">
+                    @foreach (var slot in Model.PastSlots)
+                    {
+                        <li class="mb-1">
+                            @slot.Date.ToString("MMM d, yyyy") · @FormatTime(slot.StartTime) – @FormatTime(slot.EndTime)
+                            · @(slot.Format == ConsultationFormat.FaceToFace ? "Face-to-Face" : "Online")
+                            · @slot.BookedCount / @slot.MaxStudents booked
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const roomGroup = document.getElementById('roomGroup');
+        const linkGroup = document.getElementById('linkGroup');
+
+        function updateTypeFields() {
+            const isOnline = document.getElementById('typeOnline').checked;
+            roomGroup.style.display = isOnline ? 'none' : '';
+            linkGroup.style.display = isOnline ? '' : 'none';
+        }
+
+        document.getElementById('typeF2F').addEventListener('change', updateTypeFields);
+        document.getElementById('typeOnline').addEventListener('change', updateTypeFields);
+        updateTypeFields();
+    </script>
+}

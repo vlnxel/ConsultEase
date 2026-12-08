@@ -1,19 +1,20 @@
 @{
-    ViewData["Title"] = "Professor Home — ConsultEase";
+    Layout = "_ProfessorLayout";
+    ViewData["Title"] = "Professor Overview";
+    ViewData["ActiveNav"] = "overview";
+
+    int hour = DateTime.Now.Hour;
+    string greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h1 class="h3 fw-bold mb-1">Professor Portal Home</h1>
-            <p class="text-muted mb-0">Welcome, @(User.Identity?.Name ?? "Professor").</p>
-        </div>
-        <form asp-controller="Account" asp-action="Logout" method="post">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
-        </form>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="pro-page-title mb-1">@greeting, @(User.Identity?.Name ?? "Professor")</h1>
+        <p class="pro-subtle mb-0">Review student consultation requests and keep your office hours updated.</p>
     </div>
-    <div class="card border-0 shadow-sm p-4">
-        <p class="mb-0 text-muted">Manage your office hours and review student consultation requests here.</p>
-    </div>
+    <a asp-action="Schedule" class="btn btn-maroon px-4 py-2">Set Office Hours</a>
+</div>
+
+<div class="pro-card p-4">
+    <p class="pro-subtle mb-0">Student consultation requests will show up here.</p>
 </div>

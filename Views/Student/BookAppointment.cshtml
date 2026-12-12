@@ -1,117 +1,102 @@
+@* ===== APPOINTMENT REQUEST FORM (Feature 5) ===== *@
 @model ConsultEase.Models.ViewModels.AppointmentRequestViewModel
-
+@using ConsultEase.Models.Enums
 @{
-    ViewData["Title"] = "Request Consultation Appointment";
-    var startFormatted = DateTime.Today.Add(Model.StartTime).ToString("hh:mm tt");
-    var endFormatted = DateTime.Today.Add(Model.EndTime).ToString("hh:mm tt");
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Request Consultation";
+    ViewData["ActiveNav"] = "find";
+    string startFormatted = DateTime.Today.Add(Model.StartTime).ToString("h:mm tt");
+    string endFormatted = DateTime.Today.Add(Model.EndTime).ToString("h:mm tt");
 }
 
-<div class="container py-4">
-    <div class="mb-3">
-        <a asp-action="SelectSlot"
-           asp-controller="Student"
-           asp-route-professorId="@Model.ProfessorId"
-           asp-route-date="@Model.ConsultationDate.ToString("yyyy-MM-dd")"
-           class="btn btn-link px-0 text-decoration-none">
-            &larr; Back to Time Slots
-        </a>
-    </div>
+<a asp-action="SelectSlot" asp-route-professorId="@Model.ProfessorId"
+   asp-route-date="@Model.ConsultationDate.ToString("yyyy-MM-dd")"
+   class="pro-subtle small fw-medium text-decoration-none">← Back to time slots</a>
 
-    <div class="row g-4">
-        <!-- Slot & Professor Summary -->
-        <div class="col-lg-5">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h5 class="card-title mb-3">Selected Consultation Slot</h5>
+<div class="mt-2 mb-4">
+    <h1 class="pro-page-title mb-1">Request a Consultation</h1>
+    <p class="pro-subtle mb-0">Tell the professor what you need help with.</p>
+</div>
 
-                    <div class="mb-2">
-                        <div class="small text-muted">Professor</div>
-                        <div class="fw-semibold">@Model.ProfessorName</div>
-                        <div class="small text-muted">Faculty No.: @Model.FacultyNumber</div>
-                    </div>
+<div class="row g-4">
+    @* ---------- Left: summary of the chosen slot ---------- *@
+    <div class="col-lg-5">
+        <div class="pro-card p-4">
+            <h2 class="pro-card-title mb-3">Selected Slot</h2>
 
-                    <div class="mb-2">
-                        <div class="small text-muted">Date</div>
-                        <div class="fw-semibold">@Model.ConsultationDate.ToString("dddd, MMMM dd, yyyy")</div>
-                    </div>
-
-                    <div class="mb-2">
-                        <div class="small text-muted">Time</div>
-                        <div class="fw-semibold">@startFormatted &ndash; @endFormatted</div>
-                    </div>
-
-                    <div class="mb-2">
-                        <div class="small text-muted">Format</div>
-                        <span class="badge bg-secondary">@Model.ConsultationType</span>
-                        @if (!string.IsNullOrWhiteSpace(Model.RoomLocation))
-                        {
-                            <div class="small text-muted mt-1">Room: @Model.RoomLocation</div>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(Model.MeetingLink))
-                        {
-                            <div class="small text-muted mt-1">Online Meeting Link available upon approval</div>
-                        }
-                    </div>
-
-                    <div>
-                        <div class="small text-muted">Remaining Capacity</div>
-                        <div class="fw-semibold">@Model.RemainingSlots / @Model.MaxStudents slot(s) left</div>
-                    </div>
-                </div>
+            <div class="mb-3">
+                <div class="pro-subtle small">Professor</div>
+                <div class="fw-semibold">@Model.ProfessorName</div>
+                <div class="pro-subtle small">Faculty No.: @Model.FacultyNumber</div>
+            </div>
+            <div class="mb-3">
+                <div class="pro-subtle small">Date</div>
+                <div class="fw-semibold">@Model.ConsultationDate.ToString("dddd, MMMM d, yyyy")</div>
+            </div>
+            <div class="mb-3">
+                <div class="pro-subtle small">Time</div>
+                <div class="fw-semibold">@startFormatted – @endFormatted</div>
+            </div>
+            <div class="mb-3">
+                <div class="pro-subtle small">Format</div>
+                @if (Model.ConsultationType == ConsultationFormat.FaceToFace)
+                {
+                    <span class="pill pill-f2f">Face-to-Face</span>
+                    if (!string.IsNullOrWhiteSpace(Model.RoomLocation))
+                    {
+                        <div class="pro-subtle small mt-1">Room: @Model.RoomLocation</div>
+                    }
+                }
+                else
+                {
+                    <span class="pill pill-online">Online</span>
+                    <div class="pro-subtle small mt-1">The meeting link is shown once the professor approves.</div>
+                }
+            </div>
+            <div>
+                <div class="pro-subtle small">Seats left</div>
+                <div class="fw-semibold">@Model.RemainingSlots of @Model.MaxStudents</div>
             </div>
         </div>
+    </div>
 
-        <!-- Appointment Request Form -->
-        <div class="col-lg-7">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h4 class="card-title mb-3">Submit Appointment Request</h4>
+    @* ---------- Right: the form ---------- *@
+    <div class="col-lg-7">
+        <div class="pro-card p-4">
+            <h2 class="pro-card-title mb-3">Your Request</h2>
 
-                    <form asp-action="BookAppointment"
-                          asp-controller="Student"
-                          method="post"
-                          enctype="multipart/form-data">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" asp-for="ConsultationId" />
+            <form asp-action="BookAppointment" method="post" enctype="multipart/form-data">
+                <input type="hidden" asp-for="ConsultationId" />
 
-                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-                        <div class="mb-3">
-                            <label asp-for="AppointmentPurpose" class="form-label"></label>
-                            <textarea asp-for="AppointmentPurpose"
-                                      rows="5"
-                                      class="form-control"
-                                      placeholder="Briefly describe what you need help with (e.g., thesis topic review, grade clarification, project guidance)..."></textarea>
-                            <span asp-validation-for="AppointmentPurpose" class="text-danger small"></span>
-                        </div>
+                @if (Model.RemainingSlots <= 0)
+                {
+                    <div class="alert alert-warning">This slot can no longer be booked. Please go back and pick another one.</div>
+                }
 
-                        <div class="mb-4">
-                            <label asp-for="AttachmentFile" class="form-label"></label>
-                            <input asp-for="AttachmentFile"
-                                   type="file"
-                                   class="form-control"
-                                   accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" />
-                            <div class="form-text">
-                                Optional. Accepted formats: PDF, DOC, DOCX, PNG, JPG, JPEG, TXT (up to 10 MB).
-                            </div>
-                            <span asp-validation-for="AttachmentFile" class="text-danger small"></span>
-                        </div>
-
-                        <div class="d-flex justify-content-end gap-2">
-                            <a asp-action="SelectSlot"
-                               asp-controller="Student"
-                               asp-route-professorId="@Model.ProfessorId"
-                               asp-route-date="@Model.ConsultationDate.ToString("yyyy-MM-dd")"
-                               class="btn btn-outline-secondary">
-                                Cancel
-                            </a>
-                            <button type="submit" class="btn btn-primary" @(Model.RemainingSlots <= 0 ? "disabled" : null)>
-                                Submit Request
-                            </button>
-                        </div>
-                    </form>
+                <div class="mb-3">
+                    <label asp-for="AppointmentPurpose" class="form-label"></label>
+                    <textarea asp-for="AppointmentPurpose" rows="5" class="form-control"
+                              placeholder="e.g. Need help with my final project, thesis topic review..."></textarea>
+                    <span asp-validation-for="AppointmentPurpose" class="text-danger small"></span>
                 </div>
-            </div>
+
+                <div class="mb-4">
+                    <label asp-for="AttachmentFile" class="form-label"></label>
+                    <input asp-for="AttachmentFile" type="file" class="form-control"
+                           accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.txt" />
+                    <div class="form-text">Optional. PDF, DOC, DOCX, PNG, JPG, JPEG, or TXT (up to 10 MB).</div>
+                    <span asp-validation-for="AttachmentFile" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="SelectSlot" asp-route-professorId="@Model.ProfessorId"
+                       asp-route-date="@Model.ConsultationDate.ToString("yyyy-MM-dd")"
+                       class="btn btn-outline-soft px-4">Cancel</a>
+                    <button type="submit" class="btn btn-maroon px-4" disabled="@(Model.RemainingSlots <= 0)">Submit Request</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

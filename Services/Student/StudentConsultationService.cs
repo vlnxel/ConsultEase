@@ -2,6 +2,8 @@ using ConsultEase.Data;
 using ConsultEase.Models.Appointments;
 using ConsultEase.Models.Enums;
 using ConsultEase.Models.ViewModels;
+using ConsultEase.Services.Scheduling;
+using Microsoft.Data.SqlClient;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,7 +19,7 @@ namespace ConsultEase.Services.Student
         }
 
         // Feature #2: Search & filter verified professors
-        public async Task<ProfessorSearchViewModel> SearchProfessorsAsync(string? searchQuery, int? courseId)
+        public async Task<ProfessorSearchViewModel> SearchProfessorsAsync(string? searchQuery, int? courseId, bool showAllProfessors, int? userId)
         {
             var normalizedSearch = searchQuery?.Trim().ToLower();
 
@@ -36,6 +38,31 @@ namespace ConsultEase.Services.Student
             var professorsQuery = _context.Professors
                 .Include(p => p.User)
                 .Where(p => p.IsVerified && p.User != null && p.User.UserIsActive);
+
+            // Feature #2: "My Block's Profs" (default) = professors who teach this student's section.
+            // Toggling "All Professors" skips this filter.
+            string? sectionName = null;
+            if (userId.HasValue)
+            {
+                var studentSection = await _context.Students
+                    .Where(st => st.UserId == userId.Value)
+                    .Select(st => new { st.SectionId, Name = st.Section != null ? st.Section.SectionName : null })
+                    .FirstOrDefaultAsync();
+
+                if (studentSection != null)
+                {
+                    sectionName = studentSection.Name;
+
+                    if (!showAllProfessors)
+                    {
+                        int mySectionId = studentSection.SectionId;
+                        professorsQuery = professorsQuery.Where(p =>
+                            _context.ProfessorCourses.Any(pc =>
+                                pc.ProfessorId == p.ProfessorId &&
+                                pc.SectionId == mySectionId));
+                    }
+                }
+            }
 
             // Filter by selected course if provided
             if (courseId.HasValue && courseId.Value > 0)
@@ -104,14 +131,17 @@ namespace ConsultEase.Services.Student
             {
                 SearchQuery = searchQuery,
                 SelectedCourseId = courseId,
+                ShowAllProfessors = showAllProfessors,
+                StudentSectionName = sectionName,
                 CourseOptions = courseOptions,
                 Professors = results
             };
         }
 
         // Feature #4: Date & time slot selection for a chosen professor
-        public async Task<SlotSelectionViewModel?> GetSlotSelectionAsync(int professorId, DateTime? selectedDate)
+        public async Task<SlotSelectionViewModel?> GetSlotSelectionAsync(int professorId, DateTime? selectedDate, int? userId)
         {
+            int myUserId = userId ?? -1;
             // Fetch verified and active professor details
             var professor = await _context.Professors
                 .Include(p => p.User)
@@ -154,7 +184,11 @@ namespace ConsultEase.Services.Student
                     s.MeetingLink,
                     s.RoomLocation,
                     s.IsClosed,
-                    ActiveBookingCount = s.Appointments.Count(a => a.AppointmentStatus != AppointmentStatusType.Declined)
+                    ActiveBookingCount = s.Appointments.Count(a => SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus)),
+                    IsMine = s.Appointments.Any(a =>
+                        a.Student != null &&
+                        a.Student.UserId == myUserId &&
+                        SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus))
                 })
                 .ToListAsync();
 
@@ -187,7 +221,9 @@ namespace ConsultEase.Services.Student
                         MeetingLink = s.MeetingLink,
                         RoomLocation = s.RoomLocation,
                         IsClosed = s.IsClosed,
-                        IsUnavailableByProfessor = unavailableDateSet.Contains(s.ConsultationDate.Date)
+                        IsUnavailableByProfessor = unavailableDateSet.Contains(s.ConsultationDate.Date),
+                        IsPast = s.ConsultationDate.Date + s.StartTime <= DateTime.Now,
+                        IsBookedByMe = s.IsMine
                     })
                     .ToList()
                 : new List<ConsultationSlotOptionItem>();
@@ -232,7 +268,7 @@ namespace ConsultEase.Services.Student
                     MiddleName = s.Professor != null && s.Professor.User != null ? s.Professor.User.UserMiddleName : null,
                     LastName = s.Professor != null && s.Professor.User != null ? s.Professor.User.UserLastName : string.Empty,
                     FacultyNumber = s.Professor != null ? s.Professor.FacultyNumber : string.Empty,
-                    ActiveBookingCount = s.Appointments.Count(a => a.AppointmentStatus != AppointmentStatusType.Declined)
+                    ActiveBookingCount = s.Appointments.Count(a => SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus))
                 })
                 .FirstOrDefaultAsync();
 
@@ -263,7 +299,7 @@ namespace ConsultEase.Services.Student
                 MeetingLink = slotInfo.MeetingLink,
                 RoomLocation = slotInfo.RoomLocation,
                 MaxStudents = slotInfo.MaxStudents,
-                RemainingSlots = isUnavailable || slotInfo.IsClosed ? 0 : remainingSlots
+                RemainingSlots = isUnavailable || slotInfo.IsClosed || slotInfo.ConsultationDate.Date + slotInfo.StartTime <= DateTime.Now ? 0 : remainingSlots
             };
         }
 
@@ -296,100 +332,114 @@ namespace ConsultEase.Services.Student
                 return (false, "Unable to identify an active student profile for your account.", null);
             }
 
-            // Re-validate slot availability at submission time
-            var slot = await _context.ConsultationSlots
-                .Include(s => s.Professor)
-                    .ThenInclude(p => p!.User)
-                .FirstOrDefaultAsync(s => s.ConsultationId == model.ConsultationId);
+            // Everything below runs inside ONE transaction. Without it, two students clicking
+            // Submit at the same moment could both take the last seat.
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
-            if (slot == null || slot.Professor == null || !slot.Professor.IsVerified || slot.Professor.User == null || !slot.Professor.User.UserIsActive)
+            try
             {
-                return (false, "The selected consultation slot is no longer available.", null);
-            }
+                // Re-validate slot availability at submission time
+                var slot = await _context.ConsultationSlots
+                    .Include(s => s.Professor)
+                        .ThenInclude(p => p!.User)
+                    .FirstOrDefaultAsync(s => s.ConsultationId == model.ConsultationId);
 
-            if (slot.IsClosed || slot.ConsultationDate.Date < DateTime.Today)
-            {
-                return (false, "This consultation slot is closed or has already passed.", null);
-            }
-
-            var isProfessorUnavailable = await _context.ProfessorUnavailabilities
-                .AnyAsync(u => u.ProfessorId == slot.ProfessorId && u.DateUnavailable.Date == slot.ConsultationDate.Date);
-
-            if (isProfessorUnavailable)
-            {
-                return (false, "The professor is marked unavailable on this date.", null);
-            }
-
-            // Prevent duplicate active appointment for the same student and slot
-            var alreadyBooked = await _context.Appointments
-                .AnyAsync(a =>
-                    a.ConsultationId == slot.ConsultationId &&
-                    a.StudentId == student.StudentId &&
-                    a.AppointmentStatus != AppointmentStatusType.Declined);
-
-            if (alreadyBooked)
-            {
-                return (false, "You already have an active appointment request for this slot.", null);
-            }
-
-            // Check capacity against non-declined appointments
-            var activeBookingsCount = await _context.Appointments
-                .CountAsync(a =>
-                    a.ConsultationId == slot.ConsultationId &&
-                    a.AppointmentStatus != AppointmentStatusType.Declined);
-
-            if (activeBookingsCount >= slot.MaxStudents)
-            {
-                return (false, "This consultation slot is already full.", null);
-            }
-
-            // Handle optional attachment upload
-            string? savedAttachmentPath = null;
-            if (model.AttachmentFile != null && model.AttachmentFile.Length > 0)
-            {
-                const long maxBytes = 10 * 1024 * 1024; // 10 MB safety limit
-                var allowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                if (slot == null || slot.Professor == null || !slot.Professor.IsVerified || slot.Professor.User == null || !slot.Professor.User.UserIsActive)
                 {
-                    ".pdf", ".doc", ".docx", ".png", ".jpg", ".jpeg", ".txt"
+                    return (false, "The selected consultation slot is no longer available.", null);
+                }
+
+                // Closed, or the slot's start time (date + time of day) already passed
+                if (slot.IsClosed || slot.ConsultationDate.Date + slot.StartTime <= DateTime.Now)
+                {
+                    return (false, "This consultation slot is closed or has already started.", null);
+                }
+
+                var isProfessorUnavailable = await _context.ProfessorUnavailabilities
+                    .AnyAsync(u => u.ProfessorId == slot.ProfessorId && u.DateUnavailable.Date == slot.ConsultationDate.Date);
+
+                if (isProfessorUnavailable)
+                {
+                    return (false, "The professor is marked unavailable on this date.", null);
+                }
+
+                // Prevent a duplicate active request by the same student for the same slot
+                var alreadyBooked = await _context.Appointments
+                    .AnyAsync(a =>
+                        a.ConsultationId == slot.ConsultationId &&
+                        a.StudentId == student.StudentId &&
+                        SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus));
+
+                if (alreadyBooked)
+                {
+                    return (false, "You already have an active appointment request for this slot.", null);
+                }
+
+                // Check capacity (only appointments that still use a seat count)
+                var activeBookingsCount = await _context.Appointments
+                    .CountAsync(a =>
+                        a.ConsultationId == slot.ConsultationId &&
+                        SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus));
+
+                if (activeBookingsCount >= slot.MaxStudents)
+                {
+                    return (false, "This consultation slot is already full.", null);
+                }
+
+                // Handle optional attachment upload
+                string? savedAttachmentPath = null;
+                if (model.AttachmentFile != null && model.AttachmentFile.Length > 0)
+                {
+                    const long maxBytes = 10 * 1024 * 1024; // 10 MB safety limit
+                    var allowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ".pdf", ".doc", ".docx", ".png", ".jpg", ".jpeg", ".txt"
+                    };
+
+                    var extension = Path.GetExtension(model.AttachmentFile.FileName);
+                    if (string.IsNullOrWhiteSpace(extension) || !allowedExtensions.Contains(extension))
+                    {
+                        return (false, "Unsupported attachment file type. Allowed: PDF, DOC, DOCX, PNG, JPG, JPEG, TXT.", null);
+                    }
+
+                    if (model.AttachmentFile.Length > maxBytes)
+                    {
+                        return (false, "Attachment file size must not exceed 10 MB.", null);
+                    }
+
+                    var uploadsFolder = Path.Combine(webRootPath, "uploads", "appointments");
+                    Directory.CreateDirectory(uploadsFolder);
+
+                    var uniqueFileName = $"{Guid.NewGuid():N}{extension}";
+                    var fullFilePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                    await using var stream = new FileStream(fullFilePath, FileMode.Create);
+                    await model.AttachmentFile.CopyToAsync(stream);
+
+                    savedAttachmentPath = $"/uploads/appointments/{uniqueFileName}";
+                }
+
+                var appointment = new Appointment
+                {
+                    ConsultationId = slot.ConsultationId,
+                    StudentId = student.StudentId,
+                    AppointmentPurpose = model.AppointmentPurpose.Trim(),
+                    AttachmentPath = savedAttachmentPath,
+                    AppointmentStatus = AppointmentStatusType.Pending,
+                    CreatedAt = DateTime.UtcNow
                 };
 
-                var extension = Path.GetExtension(model.AttachmentFile.FileName);
-                if (string.IsNullOrWhiteSpace(extension) || !allowedExtensions.Contains(extension))
-                {
-                    return (false, "Unsupported attachment file type. Allowed: PDF, DOC, DOCX, PNG, JPG, JPEG, TXT.", null);
-                }
+                _context.Appointments.Add(appointment);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
 
-                if (model.AttachmentFile.Length > maxBytes)
-                {
-                    return (false, "Attachment file size must not exceed 10 MB.", null);
-                }
-
-                var uploadsFolder = Path.Combine(webRootPath, "uploads", "appointments");
-                Directory.CreateDirectory(uploadsFolder);
-
-                var uniqueFileName = $"{Guid.NewGuid():N}{extension}";
-                var fullFilePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-                await using var stream = new FileStream(fullFilePath, FileMode.Create);
-                await model.AttachmentFile.CopyToAsync(stream);
-
-                savedAttachmentPath = $"/uploads/appointments/{uniqueFileName}";
+                return (true, null, appointment.AppointmentId);
             }
-
-            var appointment = new Appointment
+            catch (Exception ex) when (ex is DbUpdateException || ex is SqlException)
             {
-                ConsultationId = slot.ConsultationId,
-                StudentId = student.StudentId,
-                AppointmentPurpose = model.AppointmentPurpose.Trim(),
-                AttachmentPath = savedAttachmentPath,
-                AppointmentStatus = AppointmentStatusType.Pending,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            _context.Appointments.Add(appointment);
-            await _context.SaveChangesAsync();
-
-            return (true, null, appointment.AppointmentId);
+                // Two requests collided in the database (e.g. a deadlock): safe to just try again
+                return (false, "Someone else just booked this slot at the same time. Please try again.", null);
+            }
         }
 
         // Feature #9: Retrieve student appointments, statuses, and remarks
@@ -433,7 +483,15 @@ namespace ConsultEase.Services.Student
                 .OrderByDescending(a => a.CreatedAt)
                 .ToListAsync();
 
-            if (!string.IsNullOrWhiteSpace(statusFilter) &&
+            if (string.Equals(statusFilter, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            {
+                // "Cancelled" tab = cancelled by the student OR by a professor emergency
+                rawAppointments = rawAppointments
+                    .Where(a => a.AppointmentStatus == AppointmentStatusType.CancelledByStudent ||
+                                a.AppointmentStatus == AppointmentStatusType.CancelledDueToEmergency)
+                    .ToList();
+            }
+            else if (!string.IsNullOrWhiteSpace(statusFilter) &&
                 !string.Equals(statusFilter, "All", StringComparison.OrdinalIgnoreCase) &&
                 Enum.TryParse<AppointmentStatusType>(statusFilter, ignoreCase: true, out var parsedStatus))
             {
@@ -500,6 +558,89 @@ namespace ConsultEase.Services.Student
                 StatusFilter = statusFilter,
                 Appointments = items
             };
+        }
+
+        // Student dashboard: counts + active requests + recent history
+        public async Task<StudentDashboardViewModel> GetDashboardAsync(int? userId, string studentName)
+        {
+            var all = await GetStudentAppointmentsAsync(null, userId, null);
+
+            string? sectionName = null;
+            if (userId.HasValue)
+            {
+                sectionName = await _context.Students
+                    .Where(st => st.UserId == userId.Value)
+                    .Select(st => st.Section != null ? st.Section.SectionName : null)
+                    .FirstOrDefaultAsync();
+            }
+
+            var now = DateTime.Now;
+
+            // "Active" = still in progress. An approved consultation stays active until its time passes.
+            bool IsActive(StudentAppointmentItemViewModel a) =>
+                a.AppointmentStatus == AppointmentStatusType.Pending ||
+                a.AppointmentStatus == AppointmentStatusType.RescheduleRequested ||
+                (a.AppointmentStatus == AppointmentStatusType.Approved && a.ConsultationDate.Date + a.EndTime >= now);
+
+            var active = all.Appointments
+                .Where(IsActive)
+                .OrderBy(a => a.ConsultationDate)
+                .ThenBy(a => a.StartTime)
+                .ToList();
+
+            var upcomingApproved = active
+                .Where(a => a.AppointmentStatus == AppointmentStatusType.Approved)
+                .ToList();
+
+            return new StudentDashboardViewModel
+            {
+                StudentName = studentName,
+                SectionName = sectionName,
+                TotalCount = all.Appointments.Count,
+                PendingCount = all.Appointments.Count(a => a.AppointmentStatus == AppointmentStatusType.Pending),
+                UpcomingApprovedCount = upcomingApproved.Count,
+                CompletedCount = all.Appointments.Count(a => a.AppointmentStatus == AppointmentStatusType.Completed),
+                NextAppointment = upcomingApproved.FirstOrDefault(),
+                ActiveRequests = active,
+                RecentHistory = all.Appointments
+                    .Where(a => !IsActive(a))
+                    .OrderByDescending(a => a.CreatedAt)
+                    .Take(5)
+                    .ToList()
+            };
+        }
+
+        // A student cancels THEIR OWN request (only while it is still Pending)
+        public async Task<(bool Success, string? ErrorMessage)> CancelAppointmentAsync(int appointmentId, int? userId)
+        {
+            if (!userId.HasValue)
+            {
+                return (false, "Unable to identify your account.");
+            }
+
+            // Matching on the student's UserId makes sure nobody can cancel another student's request
+            var appointment = await _context.Appointments
+                .Include(a => a.Student)
+                .FirstOrDefaultAsync(a =>
+                    a.AppointmentId == appointmentId &&
+                    a.Student != null &&
+                    a.Student.UserId == userId.Value);
+
+            if (appointment == null)
+            {
+                return (false, "Appointment not found.");
+            }
+
+            if (appointment.AppointmentStatus != AppointmentStatusType.Pending)
+            {
+                return (false, "Only pending requests can be cancelled.");
+            }
+
+            appointment.AppointmentStatus = AppointmentStatusType.CancelledByStudent;
+            appointment.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            return (true, null);
         }
     }
 }

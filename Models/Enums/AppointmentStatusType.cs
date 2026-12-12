@@ -8,6 +8,7 @@ namespace ConsultEase.Models.Enums
         Declined,                  
         Completed,                 
         RescheduleRequested,       
-        CancelledDueToEmergency    
+        CancelledDueToEmergency,
+        CancelledByStudent         // student cancelled their own request (added at the END so saved numbers don't change)
     }
 }

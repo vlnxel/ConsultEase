@@ -75,3 +75,10 @@ body.pro-shell {
 .pill-closed { background: #ececec; color: #4a4a4a; }
 .pill-f2f    { background: #f3ecec; color: var(--pro-maroon); }
 .pill-online { background: #e8f0fe; color: #1a47a0; }
+/* ---- Shared status pills (used on BOTH student and professor screens so colors always match) ---- */
+.pill-pending   { background: #fdf3d9; color: #8a5a00; }
+.pill-approved  { background: #e6f4ea; color: #1b5e2f; }
+.pill-declined  { background: #fde8e6; color: #9b1c1c; }
+.pill-completed { background: #e8f0fe; color: #1a47a0; }
+.pill-resched   { background: #fff0e0; color: #9a4a00; }
+.pill-cancelled { background: #ececec; color: #4a4a4a; }

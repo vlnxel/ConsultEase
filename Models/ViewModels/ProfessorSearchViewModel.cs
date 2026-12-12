@@ -7,6 +7,10 @@ namespace ConsultEase.Models.ViewModels
         public string? SearchQuery { get; set; }
         public int? SelectedCourseId { get; set; }
 
+        // false = "My Block's Profs" (default), true = "All Professors"
+        public bool ShowAllProfessors { get; set; }
+        public string? StudentSectionName { get; set; }
+
         public List<CourseOptionItem> CourseOptions { get; set; } = new();
         public List<ProfessorDirectoryItem> Professors { get; set; } = new();
     }

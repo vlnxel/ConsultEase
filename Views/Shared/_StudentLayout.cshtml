@@ -1,0 +1,52 @@
+@* ===== Shared page shell for ALL student pages (top bar + page content) =====
+   Each page sets ViewData["ActiveNav"] = "dashboard" | "find" | "appts" to underline its tab. *@
+@{
+    string active = ViewData["ActiveNav"] as string ?? "dashboard";
+    string studentName = User.Identity?.Name ?? "Student";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — ConsultEase</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    @* professor.css holds the shared theme; student.css adds the student-only parts *@
+    <link rel="stylesheet" href="~/css/professor.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/student.css" asp-append-version="true" />
+</head>
+<body class="pro-shell">
+
+    <header class="pro-topbar">
+        <div class="container-xl px-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-4">
+                <a asp-controller="Student" asp-action="Dashboard" class="d-flex align-items-center gap-2 text-decoration-none py-2">
+                    <span class="pro-brand">ConsultEase</span>
+                    <span class="pro-role-pill">For Students</span>
+                </a>
+
+                <nav class="d-flex align-items-center gap-4 ms-2">
+                    <a asp-controller="Student" asp-action="Dashboard" class="pro-nav-link @(active == "dashboard" ? "active" : "")">Dashboard</a>
+                    <a asp-controller="Student" asp-action="Index" class="pro-nav-link @(active == "find" ? "active" : "")">Find Professors</a>
+                    <a asp-controller="Student" asp-action="MyAppointments" class="pro-nav-link @(active == "appts" ? "active" : "")">My Appointments</a>
+                </nav>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 py-2">
+                <span class="pro-subtle small fw-medium">@studentName</span>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="btn btn-outline-soft btn-sm px-3">Sign Out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-xl px-4 py-5">
+        @RenderBody()
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

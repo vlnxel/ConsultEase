@@ -32,12 +32,16 @@ namespace ConsultEase.Models.ViewModels
         public string? RoomLocation { get; set; }
         public bool IsClosed { get; set; }
         public bool IsUnavailableByProfessor { get; set; }
+        public bool IsPast { get; set; }           // the slot's start time already passed
+        public bool IsBookedByMe { get; set; }     // this student already has a seat in this slot
 
         public int RemainingSlots => Math.Max(0, MaxStudents - BookedCount);
 
         public bool IsBookable =>
             !IsClosed &&
             !IsUnavailableByProfessor &&
+            !IsPast &&
+            !IsBookedByMe &&
             RemainingSlots > 0;
     }
 }

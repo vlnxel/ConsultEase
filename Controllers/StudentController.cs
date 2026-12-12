@@ -22,17 +22,49 @@ namespace ConsultEase.Controllers
 
         // Feature #2: Search & filter verified professors
         [HttpGet]
-        public async Task<IActionResult> Index(string? search, int? courseId)
+        // scope = "all" shows every professor; anything else = "My Block's Profs" (default)
+        public async Task<IActionResult> Index(string? search, int? courseId, string? scope)
         {
-            var viewModel = await _consultationService.SearchProfessorsAsync(search, courseId);
+            bool showAll = string.Equals(scope, "all", StringComparison.OrdinalIgnoreCase);
+            var viewModel = await _consultationService.SearchProfessorsAsync(search, courseId, showAll, GetUserId());
             return View(viewModel);
+        }
+
+        // Student landing page: counts + all active (pending / approved) requests
+        [HttpGet]
+        public async Task<IActionResult> Dashboard()
+        {
+            string name = User.FindFirstValue(ClaimTypes.Name) ?? "Student";
+            var viewModel = await _consultationService.GetDashboardAsync(GetUserId(), name);
+            return View(viewModel);
+        }
+
+        // Student cancels their own Pending request
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelAppointment(int appointmentId, string? returnTo)
+        {
+            var result = await _consultationService.CancelAppointmentAsync(appointmentId, GetUserId());
+
+            if (result.Success)
+            {
+                TempData["SuccessMessage"] = "Your request was cancelled.";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = result.ErrorMessage ?? "The request could not be cancelled.";
+            }
+
+            return string.Equals(returnTo, "dashboard", StringComparison.OrdinalIgnoreCase)
+                ? RedirectToAction(nameof(Dashboard))
+                : RedirectToAction(nameof(MyAppointments));
         }
 
         // Feature #4: Date & time slot selection for a chosen professor
         [HttpGet]
         public async Task<IActionResult> SelectSlot(int professorId, DateTime? date)
         {
-            var viewModel = await _consultationService.GetSlotSelectionAsync(professorId, date);
+            var viewModel = await _consultationService.GetSlotSelectionAsync(professorId, date, GetUserId());
             if (viewModel == null)
             {
                 return NotFound();
@@ -114,6 +146,12 @@ namespace ConsultEase.Controllers
                 status);
 
             return View(viewModel);
+        }
+
+        // Reads the logged-in user's ID from the login cookie
+        private int? GetUserId()
+        {
+            return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
         }
     }
 }

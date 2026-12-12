@@ -1,0 +1,165 @@
+@* ===== STUDENT DASHBOARD: the page students land on after login =====
+   Shows counts + every request still in progress (pending / approved) + recent history *@
+@model ConsultEase.Models.ViewModels.StudentDashboardViewModel
+@using ConsultEase.Models.Enums
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Dashboard";
+    ViewData["ActiveNav"] = "dashboard";
+
+    int hour = DateTime.Now.Hour;
+    string greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    string FormatTime(TimeSpan t) => DateTime.Today.Add(t).ToString("h:mm tt");
+}
+
+@* ---------- Messages ---------- *@
+@if (TempData["SuccessMessage"] is string okMsg)
+{
+    <div class="alert alert-success" role="alert">@okMsg</div>
+}
+@if (TempData["ErrorMessage"] is string errMsg)
+{
+    <div class="alert alert-danger" role="alert">@errMsg</div>
+}
+
+@* ---------- Header ---------- *@
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="pro-page-title mb-1">@greeting, @Model.StudentName</h1>
+        <p class="pro-subtle mb-0">
+            Track your consultation requests and book a new one.
+            @if (!string.IsNullOrWhiteSpace(Model.SectionName))
+            {
+                <span>· Section: <strong>@Model.SectionName</strong></span>
+            }
+        </p>
+    </div>
+    <a asp-action="Index" class="btn btn-maroon px-4 py-2">Book a Consultation</a>
+</div>
+
+@* ---------- Stat cards ---------- *@
+<div class="row g-3 mb-5">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Pending Requests</div>
+            <div class="stat-value accent">@Model.PendingCount</div>
+            <div class="stat-note">Waiting for professor review</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Upcoming Approved</div>
+            <div class="stat-value">@Model.UpcomingApprovedCount</div>
+            <div class="stat-note">
+                @if (Model.NextAppointment != null)
+                {
+                    <span>Next: @Model.NextAppointment.ConsultationDate.ToString("ddd, MMM d") · @FormatTime(Model.NextAppointment.StartTime)</span>
+                }
+                else
+                {
+                    <span>No approved consultations yet</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value">@Model.CompletedCount</div>
+            <div class="stat-note">Out of @Model.TotalCount total request(s)</div>
+        </div>
+    </div>
+</div>
+
+@* ---------- Active requests table ---------- *@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="pro-card-title mb-0 fs-4">My Active Requests</h2>
+    <a asp-action="MyAppointments" class="pro-subtle small fw-medium text-decoration-none">View all appointments →</a>
+</div>
+
+@if (!Model.ActiveRequests.Any())
+{
+    <div class="pro-card p-4 mb-5">
+        <p class="pro-subtle mb-2">You have no pending or upcoming consultations.</p>
+        <a asp-action="Index" class="btn btn-maroon btn-sm px-3">Find a Professor</a>
+    </div>
+}
+else
+{
+    <div class="pro-table-wrap mb-5">
+        <div class="table-responsive">
+            <table class="table pro-table">
+                <thead>
+                    <tr>
+                        <th>Professor</th>
+                        <th>Purpose</th>
+                        <th>Requested Slot</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var appt in Model.ActiveRequests)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@appt.ProfessorName</td>
+                            <td class="pro-subtle" style="max-width:260px">
+                                @(appt.AppointmentPurpose.Length > 60 ? appt.AppointmentPurpose.Substring(0, 60) + "…" : appt.AppointmentPurpose)
+                            </td>
+                            <td>
+                                <div>@appt.ConsultationDate.ToString("ddd, MMM d") · @FormatTime(appt.StartTime)</div>
+                                <div class="pro-subtle small">
+                                    @(appt.ConsultationType == ConsultationFormat.FaceToFace ? "Face-to-Face" : "Online")
+                                    @if (appt.AppointmentStatus == AppointmentStatusType.Approved)
+                                    {
+                                        if (!string.IsNullOrWhiteSpace(appt.RoomLocation))
+                                        {
+                                            <span>· Room @appt.RoomLocation</span>
+                                        }
+                                        if (!string.IsNullOrWhiteSpace(appt.MeetingLink))
+                                        {
+                                            <span>· <a href="@appt.MeetingLink" target="_blank" rel="noopener noreferrer">Join link</a></span>
+                                        }
+                                    }
+                                </div>
+                            </td>
+                            <td><partial name="_StatusPill" model="appt.AppointmentStatus" /></td>
+                            <td class="text-end">
+                                @if (appt.AppointmentStatus == AppointmentStatusType.Pending)
+                                {
+                                    @* Student can cancel only while the request is still Pending *@
+                                    <form asp-action="CancelAppointment" method="post" class="m-0 d-inline"
+                                          onsubmit="return confirm('Cancel this request?');">
+                                        <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                        <input type="hidden" name="returnTo" value="dashboard" />
+                                        <button type="submit" class="btn btn-outline-soft btn-sm px-3">Cancel</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@* ---------- Recent history ---------- *@
+@if (Model.RecentHistory.Any())
+{
+    <h2 class="pro-card-title fs-5 mb-3">Recent History</h2>
+    <div class="pro-card p-4">
+        <ul class="list-unstyled mb-0">
+            @foreach (var appt in Model.RecentHistory)
+            {
+                <li class="d-flex flex-wrap justify-content-between align-items-center py-2 border-bottom">
+                    <span>
+                        <span class="fw-semibold">@appt.ProfessorName</span>
+                        <span class="pro-subtle small">· @appt.ConsultationDate.ToString("MMM d, yyyy") · @FormatTime(appt.StartTime)</span>
+                    </span>
+                    <partial name="_StatusPill" model="appt.AppointmentStatus" />
+                </li>
+            }
+        </ul>
+    </div>
+}

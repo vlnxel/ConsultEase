@@ -1,145 +1,142 @@
+@* ===== CINEMA-STYLE SLOT PICKER (Feature 4) =====
+   Green = available, Blue = the one you selected, Red/Grey = full / past / closed / already booked (disabled) *@
 @model ConsultEase.Models.ViewModels.SlotSelectionViewModel
-
+@using ConsultEase.Models.Enums
 @{
-    ViewData["Title"] = "Select Date & Time Slot";
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Choose a Time Slot";
+    ViewData["ActiveNav"] = "find";
+    string FormatTime(TimeSpan t) => DateTime.Today.Add(t).ToString("h:mm tt");
+    // Text shown in the "Selected slot" bar (e.g. "Tue, Dec 9")
+    string dateLabel = Model.SelectedDate?.ToString("ddd, MMM d") ?? "";
 }
 
-<div class="container py-4">
-    <div class="mb-3">
-        <a asp-action="Index" asp-controller="Student" class="btn btn-link px-0 text-decoration-none">
-            &larr; Back to Professor Directory
-        </a>
-    </div>
+<a asp-action="Index" class="pro-subtle small fw-medium text-decoration-none">← Back to professors</a>
 
-    <!-- Professor Summary Header -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <h2 class="h4 mb-1">@Model.ProfessorName</h2>
-            <div class="text-muted small">
-                Faculty No.: <strong>@Model.FacultyNumber</strong>
-                @if (!string.IsNullOrWhiteSpace(Model.Email))
-                {
-                    <span class="ms-2">&bull; @Model.Email</span>
-                }
-            </div>
-        </div>
-    </div>
-
-    @if (!Model.AvailableDates.Any())
-    {
-        <div class="alert alert-info">
-            This professor has no open consultation dates available at the moment.
-        </div>
-    }
-    else
-    {
-        <!-- Date Picker Selector -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-body">
-                <label class="form-label fw-semibold d-block mb-2">1. Choose an Available Date</label>
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach (var availableDate in Model.AvailableDates)
-                    {
-                        var isSelected = Model.SelectedDate.HasValue && Model.SelectedDate.Value.Date == availableDate.Date;
-                        var btnClass = isSelected ? "btn-primary" : "btn-outline-primary";
-
-                        <a asp-action="SelectSlot"
-                           asp-controller="Student"
-                           asp-route-professorId="@Model.ProfessorId"
-                           asp-route-date="@availableDate.ToString("yyyy-MM-dd")"
-                           class="btn @btnClass btn-sm">
-                            @availableDate.ToString("ddd, MMM dd, yyyy")
-                        </a>
-                    }
-                </div>
-            </div>
-        </div>
-
-        <!-- Time Slots for Selected Date -->
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title mb-3">
-                    2. Available Time Slots
-                    @if (Model.SelectedDate.HasValue)
-                    {
-                        <span class="text-muted fs-6 fw-normal">
-                            for @Model.SelectedDate.Value.ToString("MMMM dd, yyyy")
-                        </span>
-                    }
-                </h5>
-
-                @if (!Model.Slots.Any())
-                {
-                    <div class="alert alert-warning mb-0">
-                        No consultation time slots found for the selected date.
-                    </div>
-                }
-                else
-                {
-                    <div class="list-group">
-                        @foreach (var slot in Model.Slots)
-                        {
-                            var startFormatted = DateTime.Today.Add(slot.StartTime).ToString("hh:mm tt");
-                            var endFormatted = DateTime.Today.Add(slot.EndTime).ToString("hh:mm tt");
-
-                            <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
-                                <div>
-                                    <div class="fw-semibold">
-                                        @startFormatted &ndash; @endFormatted
-                                        <span class="badge bg-secondary ms-2">@slot.ConsultationType</span>
-                                    </div>
-
-                                    <div class="small text-muted mt-1">
-                                        @if (!string.IsNullOrWhiteSpace(slot.RoomLocation))
-                                        {
-                                            <span>Location: @slot.RoomLocation</span>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(slot.MeetingLink))
-                                        {
-                                            <span>Online Consultation</span>
-                                        }
-                                        <span class="ms-2">
-                                            &bull; Slots left: <strong>@slot.RemainingSlots</strong> / @slot.MaxStudents
-                                        </span>
-                                    </div>
-
-                                    @if (slot.IsUnavailableByProfessor)
-                                    {
-                                        <div class="small text-danger mt-1">Professor marked this date as unavailable.</div>
-                                    }
-                                    else if (slot.IsClosed)
-                                    {
-                                        <div class="small text-danger mt-1">This slot is currently closed.</div>
-                                    }
-                                    else if (slot.RemainingSlots <= 0)
-                                    {
-                                        <div class="small text-warning mt-1">This slot is already full.</div>
-                                    }
-                                </div>
-
-                                <div>
-                                    @if (slot.IsBookable)
-                                    {
-                                        <!-- Next step: wire this link to Feature #5 (Appointment Request Form) -->
-                                        <a asp-action="BookAppointment"
-                                           asp-controller="Student"
-                                           asp-route-consultationId="@slot.ConsultationId"
-                                           class="btn btn-primary btn-sm">
-                                            Select Slot
-                                        </a>
-                                    }
-                                    else
-                                    {
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled="disabled">
-                                            Unavailable
-                                        </button>
-                                    }
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            </div>
-        </div>
-    }
+<div class="mt-2 mb-4">
+    <h1 class="pro-page-title mb-1">@Model.ProfessorName</h1>
+    <p class="pro-subtle mb-0">
+        Faculty No.: @Model.FacultyNumber
+        @if (!string.IsNullOrWhiteSpace(Model.Email)) { <span>· @Model.Email</span> }
+    </p>
 </div>
+
+@if (!Model.AvailableDates.Any())
+{
+    <div class="pro-card p-4">
+        <p class="pro-subtle mb-0">This professor has no open consultation dates right now.</p>
+    </div>
+}
+else
+{
+    @* ---------- 1. Pick a date ---------- *@
+    <div class="pro-card p-4 mb-4">
+        <div class="fw-semibold mb-3">1. Choose a date</div>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var availableDate in Model.AvailableDates)
+            {
+                bool isSelected = Model.SelectedDate.HasValue && Model.SelectedDate.Value.Date == availableDate.Date;
+                <a asp-action="SelectSlot" asp-route-professorId="@Model.ProfessorId"
+                   asp-route-date="@availableDate.ToString("yyyy-MM-dd")"
+                   class="date-chip @(isSelected ? "active" : "")">@availableDate.ToString("ddd, MMM d")</a>
+            }
+        </div>
+    </div>
+
+    @* ---------- 2. Pick a time slot (the "seat map") ---------- *@
+    <div class="pro-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="fw-semibold">
+                2. Choose a time
+                @if (Model.SelectedDate.HasValue)
+                {
+                    <span class="pro-subtle fw-normal">· @Model.SelectedDate.Value.ToString("MMMM d, yyyy")</span>
+                }
+            </div>
+            <div class="small pro-subtle">
+                <span class="legend-dot" style="background:#9fd3ae"></span>Available
+                <span class="legend-dot ms-3" style="background:#1a47a0"></span>Selected
+                <span class="legend-dot ms-3" style="background:#f2b8b2"></span>Full
+                <span class="legend-dot ms-3" style="background:#d0d0d4"></span>Unavailable
+            </div>
+        </div>
+
+        @if (!Model.Slots.Any())
+        {
+            <p class="pro-subtle mb-0">No time slots on this date.</p>
+        }
+        else
+        {
+            <div class="slot-grid">
+                @foreach (var slot in Model.Slots)
+                {
+                    string state;     // text under the time
+                    string css;       // box color
+                    if (slot.IsBookedByMe)                    { state = "You booked this"; css = "slot-disabled"; }
+                    else if (slot.IsUnavailableByProfessor)   { state = "Prof. unavailable"; css = "slot-disabled"; }
+                    else if (slot.IsClosed)                   { state = "Closed"; css = "slot-disabled"; }
+                    else if (slot.IsPast)                     { state = "Past"; css = "slot-disabled"; }
+                    else if (slot.RemainingSlots <= 0)        { state = "Full"; css = "slot-full"; }
+                    else                                      { state = slot.RemainingSlots + " of " + slot.MaxStudents + " left"; css = "slot-available"; }
+
+                    string typeText = slot.ConsultationType == ConsultationFormat.FaceToFace
+                        ? "Face-to-Face" + (string.IsNullOrWhiteSpace(slot.RoomLocation) ? "" : " · " + slot.RoomLocation)
+                        : "Online";
+
+                    if (slot.IsBookable)
+                    {
+                        @* Green box: clickable. data-* values are used by the script below *@
+                        <button type="button" class="slot-box @css"
+                                data-id="@slot.ConsultationId"
+                                data-label="@dateLabel · @FormatTime(slot.StartTime) – @FormatTime(slot.EndTime)">
+                            <div class="slot-time">@FormatTime(slot.StartTime) – @FormatTime(slot.EndTime)</div>
+                            <div class="slot-meta">@typeText</div>
+                            <div class="slot-state">@state</div>
+                        </button>
+                    }
+                    else
+                    {
+                        @* Red / grey box: disabled, cannot be clicked *@
+                        <div class="slot-box @css" aria-disabled="true">
+                            <div class="slot-time">@FormatTime(slot.StartTime) – @FormatTime(slot.EndTime)</div>
+                            <div class="slot-meta">@typeText</div>
+                            <div class="slot-state">@state</div>
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </div>
+
+    @* ---------- Bar that appears after a green box is clicked ---------- *@
+    <div id="selectionBar" class="selection-bar mt-4 d-none">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="small pro-subtle">Selected slot</div>
+                <div class="fw-semibold" id="selectedLabel"></div>
+            </div>
+            <a id="continueLink" href="#" class="btn btn-maroon px-4">Continue to Request Form</a>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // Clicking a green box turns it blue and shows the "Continue" bar
+        const bookUrl = '@Url.Action("BookAppointment", "Student")';
+        const boxes = document.querySelectorAll('.slot-box.slot-available, .slot-box.slot-selected');
+        const bar = document.getElementById('selectionBar');
+
+        boxes.forEach(function (box) {
+            box.addEventListener('click', function () {
+                boxes.forEach(function (b) { b.classList.remove('slot-selected'); b.classList.add('slot-available'); });
+                box.classList.remove('slot-available');
+                box.classList.add('slot-selected');
+
+                document.getElementById('selectedLabel').textContent = box.dataset.label;
+                document.getElementById('continueLink').href = bookUrl + '?consultationId=' + box.dataset.id;
+                bar.classList.remove('d-none');
+            });
+        });
+    </script>
+}

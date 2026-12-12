@@ -15,13 +15,6 @@ namespace ConsultEase.Services.Scheduling
             _context = context;
         }
 
-        private static readonly AppointmentStatusType[] SeatTakingStatuses =
-        {
-            AppointmentStatusType.Pending,
-            AppointmentStatusType.Approved,
-            AppointmentStatusType.RescheduleRequested
-        };
-
         // Build the data for the professor's schedule/office hours page.
         public async Task<ProfessorScheduleViewModel> GetScheduleAsync(int userId, string professorName)
         {
@@ -58,7 +51,7 @@ namespace ConsultEase.Services.Scheduling
                     RoomLocation = s.RoomLocation,
                     MeetingLink = s.MeetingLink,
                     IsClosed = s.IsClosed,
-                    BookedCount = s.Appointments.Count(a => SeatTakingStatuses.Contains(a.AppointmentStatus))
+                    BookedCount = s.Appointments.Count(a => SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus))
                 })
                 .ToListAsync();
 

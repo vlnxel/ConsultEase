@@ -1,0 +1,20 @@
+@* ONE place that decides the color and label of every appointment status.
+   Use it on any page: <partial name="_StatusPill" model="appt.AppointmentStatus" /> *@
+@using ConsultEase.Models.Enums
+@model AppointmentStatusType
+@{
+    string css;
+    string label;
+    switch (Model)
+    {
+        case AppointmentStatusType.Pending:                 css = "pill-pending";   label = "Pending"; break;
+        case AppointmentStatusType.Approved:                css = "pill-approved";  label = "Approved"; break;
+        case AppointmentStatusType.Declined:                css = "pill-declined";  label = "Declined"; break;
+        case AppointmentStatusType.Completed:               css = "pill-completed"; label = "Completed"; break;
+        case AppointmentStatusType.RescheduleRequested:     css = "pill-resched";   label = "Reschedule Requested"; break;
+        case AppointmentStatusType.CancelledDueToEmergency: css = "pill-cancelled"; label = "Cancelled (Emergency)"; break;
+        case AppointmentStatusType.CancelledByStudent:      css = "pill-cancelled"; label = "Cancelled"; break;
+        default:                                            css = "pill-cancelled"; label = Model.ToString(); break;
+    }
+}
+<span class="pill @css">@label</span>

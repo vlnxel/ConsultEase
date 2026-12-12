@@ -74,7 +74,7 @@ namespace ConsultEase.Controllers
             }
 
             await SignInUserAsync(result.User, "Student", model.Login.RememberMe);
-            return RedirectToAction("Index", "Student");
+            return RedirectToAction("Dashboard", "Student");
         }
 
         [HttpPost]
@@ -103,7 +103,7 @@ namespace ConsultEase.Controllers
             }
 
             await SignInUserAsync(result.User, "Student", isPersistent: false);
-            return RedirectToAction("Index", "Student");
+            return RedirectToAction("Dashboard", "Student");
         }
 
         [HttpGet]

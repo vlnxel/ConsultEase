@@ -79,6 +79,15 @@ namespace ConsultEase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleStudentActive(int studentId, bool isActive, string? search = null)
+        {
+            var result = await _facultyService.SetStudentActiveStatusAsync(studentId, isActive);
+            SetStatusMessage(result, isActive ? "Student account reactivated." : "Student account deactivated.");
+            return RedirectToAction(nameof(Index), new { tab = "students", search });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditProfessor(EditProfessorInputModel input)
         {
             var result = await _facultyService.UpdateProfessorDetailsAsync(input);

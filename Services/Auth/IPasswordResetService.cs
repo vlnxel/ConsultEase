@@ -96,7 +96,7 @@ namespace ConsultEase.Services.Auth
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.UserId == payload.UserId);
 
-            if (user is null)
+            if (user is null || !user.UserIsActive)
             {
                 return false;
             }
@@ -117,7 +117,7 @@ namespace ConsultEase.Services.Auth
             var user = await _context.Users
                 .FirstOrDefaultAsync(u => u.UserId == payload.UserId);
 
-            if (user is null)
+            if (user is null || !user.UserIsActive)
             {
                 return new ResetPasswordResult(false, "This password reset link is invalid or has expired.");
             }

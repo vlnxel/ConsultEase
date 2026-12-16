@@ -34,6 +34,13 @@
                 Sign in with your admin-issued faculty credentials to manage consultations.
             </p>
 
+            @if (TempData["ProfessorStatusMessage"] is string statusMessage && !string.IsNullOrWhiteSpace(statusMessage))
+            {
+                <div class="validation-banner" role="status">
+                    @statusMessage
+                </div>
+            }
+
             @if (!ViewData.ModelState.IsValid)
             {
                 <div asp-validation-summary="ModelOnly" class="validation-banner"></div>
@@ -85,6 +92,11 @@
                         </button>
                     </div>
                     <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+
+                <div class="remember-row">
+                    <input asp-for="RememberMe" type="checkbox" />
+                    <label asp-for="RememberMe">Remember me on this device</label>
                 </div>
 
                 <button type="submit" class="btn-portal btn-portal-primary auth-submit-btn">

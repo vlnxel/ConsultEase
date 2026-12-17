@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ConsultEase.Services.Auth;
 
 namespace ConsultEase.Models.ViewModels
 {
@@ -6,17 +7,21 @@ namespace ConsultEase.Models.ViewModels
     {
         [Required(ErrorMessage = "First name is required.")]
         [StringLength(100)]
+        [RegularExpression(PersonNamePolicy.NamePattern, ErrorMessage = PersonNamePolicy.RequirementMessage)]
         public string FirstName { get; set; } = "";
 
         [StringLength(100)]
+        [RegularExpression(PersonNamePolicy.NamePattern, ErrorMessage = PersonNamePolicy.RequirementMessage)]
         public string? MiddleName { get; set; }
 
         [Required(ErrorMessage = "Last name is required.")]
         [StringLength(100)]
+        [RegularExpression(PersonNamePolicy.NamePattern, ErrorMessage = PersonNamePolicy.RequirementMessage)]
         public string LastName { get; set; } = "";
 
         [Required(ErrorMessage = "Student number is required.")]
-        [StringLength(50)]
+        [StringLength(15, MinimumLength = 15, ErrorMessage = StudentNumberPolicy.RequirementMessage)]
+        [RegularExpression(@"^(202[4-9]|20[3-9]\d)-\d{5}-[Mm][Nn]-0$", ErrorMessage = StudentNumberPolicy.RequirementMessage)]
         public string StudentNumber { get; set; } = "";
 
         [Required(ErrorMessage = "Section is required.")]

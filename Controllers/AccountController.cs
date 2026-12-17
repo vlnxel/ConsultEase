@@ -162,6 +162,7 @@ namespace ConsultEase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("AuthThrottle")]
         public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
         {
             if (!ModelState.IsValid)
@@ -224,6 +225,11 @@ namespace ConsultEase.Controllers
         [HttpGet]
         public IActionResult ProfessorLogin()
         {
+            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Professor"))
+            {
+                return RedirectToAction("Index", "Professor");
+            }
+
             return View(new ProfessorLoginViewModel());
         }
 
@@ -277,10 +283,8 @@ namespace ConsultEase.Controllers
                 return View(model);
             }
 
-            return View(new ChangePasswordViewModel
-            {
-                StatusMessage = "Your password has been updated."
-            });
+            TempData["ProfessorStatusMessage"] = "Your password has been updated. Please sign in with your new password.";
+            return RedirectToAction(nameof(ProfessorLogin));
         }
 
         [HttpPost]

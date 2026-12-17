@@ -28,12 +28,39 @@ namespace ConsultEase.Services.Auth
         public async Task<AuthOperationResult> RegisterAsync(StudentRegisterViewModel model)
         {
             string normalizedEmail = UniversityEmailPolicy.NormalizeEmail(model.Email);
-            string normalizedStudentNumber = model.StudentNumber.Trim();
-            string firstName = model.FirstName.Trim();
-            string? middleName = string.IsNullOrWhiteSpace(model.MiddleName)
-                ? null
-                : model.MiddleName.Trim();
-            string lastName = model.LastName.Trim();
+            string normalizedStudentNumber = StudentNumberPolicy.Normalize(model.StudentNumber);
+            string firstName = PersonNamePolicy.Normalize(model.FirstName);
+            string normalizedMiddle = PersonNamePolicy.Normalize(model.MiddleName);
+            string? middleName = string.IsNullOrEmpty(normalizedMiddle) ? null : normalizedMiddle;
+            string lastName = PersonNamePolicy.Normalize(model.LastName);
+
+            if (!PersonNamePolicy.IsValidRequired(firstName))
+            {
+                return AuthOperationResult.Failure(
+                    PersonNamePolicy.RequirementMessage,
+                    nameof(StudentRegisterViewModel.FirstName));
+            }
+
+            if (!PersonNamePolicy.IsValidOptional(middleName))
+            {
+                return AuthOperationResult.Failure(
+                    PersonNamePolicy.RequirementMessage,
+                    nameof(StudentRegisterViewModel.MiddleName));
+            }
+
+            if (!PersonNamePolicy.IsValidRequired(lastName))
+            {
+                return AuthOperationResult.Failure(
+                    PersonNamePolicy.RequirementMessage,
+                    nameof(StudentRegisterViewModel.LastName));
+            }
+
+            if (!StudentNumberPolicy.IsValid(normalizedStudentNumber))
+            {
+                return AuthOperationResult.Failure(
+                    StudentNumberPolicy.RequirementMessage,
+                    nameof(StudentRegisterViewModel.StudentNumber));
+            }
 
             if (!UniversityEmailPolicy.IsValidStudentEmail(normalizedEmail))
             {
@@ -59,7 +86,7 @@ namespace ConsultEase.Services.Auth
             }
 
             bool studentNumberExists = await _context.Students
-                .AnyAsync(s => s.StudentNumber.ToLower() == normalizedStudentNumber.ToLower());
+                .AnyAsync(s => s.StudentNumber.ToUpper() == normalizedStudentNumber);
             if (studentNumberExists)
             {
                 return AuthOperationResult.Failure(

@@ -37,6 +37,11 @@ namespace ConsultEase.Controllers
         [HttpGet]
         public async Task<IActionResult> StudentPortal(string? tab = null)
         {
+            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Student"))
+            {
+                return RedirectToAction("Dashboard", "Student");
+            }
+
             var portalModel = new StudentPortalViewModel
             {
                 ActiveTab = string.Equals(tab, "register", StringComparison.OrdinalIgnoreCase)
@@ -292,7 +297,7 @@ namespace ConsultEase.Controllers
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return RedirectToAction(nameof(StudentPortal));
+            return RedirectToAction("Index", "Home");
         }
 
         private void ClearValidationKeysExceptPrefix(string allowedPrefix)

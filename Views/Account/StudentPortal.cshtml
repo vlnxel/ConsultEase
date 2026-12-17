@@ -117,6 +117,11 @@
                         <span asp-validation-for="Login.Password" class="field-error"></span>
                     </div>
 
+                    <div class="remember-row">
+                        <input asp-for="Login.RememberMe" type="checkbox" />
+                        <label asp-for="Login.RememberMe">Remember me on this device</label>
+                    </div>
+
                     <button type="submit" class="btn-portal btn-portal-primary auth-submit-btn">
                         Sign In to Student Portal
                     </button>

@@ -3,6 +3,7 @@ using ConsultEase.Services.Admin;
 using ConsultEase.Services.Auth;
 using ConsultEase.Services.Student;
 using ConsultEase.Services.Scheduling;
+using ConsultEase.Services.Communication;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
@@ -64,6 +65,7 @@ builder.Services.AddScoped<IPasswordResetTokenService, PasswordResetTokenService
 builder.Services.AddScoped<IResetLinkSender, DevelopmentResetLinkSender>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 builder.Services.AddScoped<IStudentConsultationService, StudentConsultationService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 var app = builder.Build();
 

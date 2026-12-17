@@ -1,0 +1,11 @@
+using ConsultEase.Models.Appointments;
+using ConsultEase.Models.Enums;
+
+namespace ConsultEase.Models.ViewModels
+{
+    public class ProfessorAppointmentsViewModel
+    {
+        public AppointmentStatusType? SelectedStatus { get; set; }
+        public List<Appointment> Appointments { get; set; } = new();
+    }
+}

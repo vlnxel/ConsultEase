@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using ConsultEase.Models.Enums;
 using ConsultEase.Models.ViewModels;
+using ConsultEase.Services.Appointments;
 using ConsultEase.Services.Scheduling;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,10 +13,14 @@ namespace ConsultEase.Controllers
     public class ProfessorController : Controller
     {
         private readonly IProfessorScheduleService _scheduleService;
+        private readonly IProfessorAppointmentService _appointmentService;
 
-        public ProfessorController(IProfessorScheduleService scheduleService)
+        public ProfessorController(
+            IProfessorScheduleService scheduleService,
+            IProfessorAppointmentService appointmentService)
         {
             _scheduleService = scheduleService;
+            _appointmentService = appointmentService;
         }
 
         [HttpGet]
@@ -45,8 +51,6 @@ namespace ConsultEase.Controllers
 
             if (!result.Succeeded)
             {
-                // Business rule failed (overlap, past time, unverified, etc.)
-                // Show the page again with the error message and the user's input preserved.
                 var failedModel = await BuildScheduleModelAsync();
                 failedModel.Input = input;
                 ViewBag.SlotError = result.ErrorMessage;
@@ -74,6 +78,67 @@ namespace ConsultEase.Controllers
             }
 
             return RedirectToAction(nameof(Schedule));
+        }
+
+        // FEATURE #6: PROFESSOR APPROVAL & STATUS WORKFLOW
+        [HttpGet]
+        public async Task<IActionResult> Appointments(AppointmentStatusType? status)
+        {
+            var userId = GetUserId();
+            var items = await _appointmentService.GetProfessorAppointmentsAsync(userId, status);
+
+            var vm = new ProfessorAppointmentsViewModel
+            {
+                SelectedStatus = status,
+                Appointments = items
+            };
+
+            return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Approve(int appointmentId, string? note, AppointmentStatusType? status)
+        {
+            var userId = GetUserId();
+            var result = await _appointmentService.ApproveAsync(appointmentId, userId, userId, note);
+
+            if (result.Success)
+                TempData["WorkflowSuccess"] = "Consultation request approved.";
+            else
+                TempData["WorkflowError"] = result.ErrorMessage ?? "Could not approve request.";
+
+            return RedirectToAction(nameof(Appointments), new { status });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Decline(int appointmentId, string reason, AppointmentStatusType? status)
+        {
+            var userId = GetUserId();
+            var result = await _appointmentService.DeclineAsync(appointmentId, userId, userId, reason);
+
+            if (result.Success)
+                TempData["WorkflowSuccess"] = "Consultation request declined.";
+            else
+                TempData["WorkflowError"] = result.ErrorMessage ?? "Could not decline request.";
+
+            return RedirectToAction(nameof(Appointments), new { status });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Complete(int appointmentId, AppointmentStatusType? status)
+        {
+            var userId = GetUserId();
+            var result = await _appointmentService.CompleteAsync(appointmentId, userId, userId);
+
+            if (result.Success)
+                TempData["WorkflowSuccess"] = "Consultation marked as completed.";
+            else
+                TempData["WorkflowError"] = result.ErrorMessage ?? "Could not mark appointment as completed.";
+
+            return RedirectToAction(nameof(Appointments), new { status });
         }
 
         private int GetUserId()

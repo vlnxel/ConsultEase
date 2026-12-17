@@ -12,7 +12,10 @@
         <h1 class="pro-page-title mb-1">@greeting, @(User.Identity?.Name ?? "Professor")</h1>
         <p class="pro-subtle mb-0">Review student consultation requests and keep your office hours updated.</p>
     </div>
-    <a asp-action="Schedule" class="btn btn-maroon px-4 py-2">Set Office Hours</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Appointments" class="btn btn-maroon px-4 py-2">View Requests</a>
+        <a asp-action="Schedule" class="btn btn-outline-secondary px-4 py-2">Set Office Hours</a>
+    </div>
 </div>
 
 <div class="pro-card p-4">

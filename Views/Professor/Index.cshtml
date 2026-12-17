@@ -15,8 +15,34 @@
     <div class="d-flex flex-wrap gap-2">
         <a asp-action="Appointments" class="btn btn-maroon px-4 py-2">View Requests</a>
         <a asp-action="Schedule" class="btn btn-outline-secondary px-4 py-2">Set Office Hours</a>
+
+        <form asp-action="UnavailableToday"
+              method="post"
+              class="d-inline m-0"
+              onsubmit="return confirm('Mark yourself unavailable for today? This will close today\'s consultation slots and notify affected students.');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger px-4 py-2">
+                Unavailable Today
+            </button>
+        </form>
     </div>
 </div>
+
+@if (TempData["ProfessorSuccess"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["ProfessorSuccess"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ProfessorError"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ProfessorError"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
 
 <div class="pro-card p-4">
     <p class="pro-subtle mb-0">Student consultation requests will show up here.</p>

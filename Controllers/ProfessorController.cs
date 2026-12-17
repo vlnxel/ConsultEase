@@ -14,13 +14,16 @@ namespace ConsultEase.Controllers
     {
         private readonly IProfessorScheduleService _scheduleService;
         private readonly IProfessorAppointmentService _appointmentService;
+        private readonly IUnavailabilityService _unavailabilityService;
 
         public ProfessorController(
             IProfessorScheduleService scheduleService,
-            IProfessorAppointmentService appointmentService)
+            IProfessorAppointmentService appointmentService,
+            IUnavailabilityService unavailabilityService)
         {
             _scheduleService = scheduleService;
             _appointmentService = appointmentService;
+            _unavailabilityService = unavailabilityService;
         }
 
         [HttpGet]
@@ -139,6 +142,28 @@ namespace ConsultEase.Controllers
                 TempData["WorkflowError"] = result.ErrorMessage ?? "Could not mark appointment as completed.";
 
             return RedirectToAction(nameof(Appointments), new { status });
+        }
+
+        // FEATURE #10: EMERGENCY "UNAVAILABLE TODAY" BUTTON
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UnavailableToday(string? reason = null)
+        {
+            int userId = GetUserId();
+            if (userId <= 0)
+            {
+                TempData["ProfessorError"] = "Unable to identify professor account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var (success, message) = await _unavailabilityService.MarkUnavailableTodayAsync(userId, reason);
+
+            if (success)
+                TempData["ProfessorSuccess"] = message;
+            else
+                TempData["ProfessorError"] = message;
+
+            return RedirectToAction(nameof(Index));
         }
 
         private int GetUserId()

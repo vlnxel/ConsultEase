@@ -77,10 +77,17 @@ else
                         </p>
                     </div>
 
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <a asp-controller="Remarks"
+                           asp-action="Thread"
+                           asp-route-appointmentId="@appt.AppointmentId"
+                           class="btn btn-sm btn-outline-soft">
+                            Remarks
+                        </a>
+
                         @if (appt.AppointmentStatus == AppointmentStatusType.Pending)
                         {
-                            <form asp-action="Approve" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                            <form asp-action="Approve" method="post" class="d-flex flex-wrap gap-2 align-items-center m-0">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
                                 <input type="hidden" name="status" value="@Model.SelectedStatus" />
@@ -92,7 +99,7 @@ else
                                 <button type="submit" class="btn btn-sm btn-success">Approve</button>
                             </form>
 
-                            <form asp-action="Decline" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                            <form asp-action="Decline" method="post" class="d-flex flex-wrap gap-2 align-items-center m-0">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
                                 <input type="hidden" name="status" value="@Model.SelectedStatus" />
@@ -107,7 +114,7 @@ else
                         }
                         else if (appt.AppointmentStatus == AppointmentStatusType.Approved)
                         {
-                            <form asp-action="Complete" method="post" class="d-inline">
+                            <form asp-action="Complete" method="post" class="d-inline m-0">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
                                 <input type="hidden" name="status" value="@Model.SelectedStatus" />

@@ -68,6 +68,7 @@ builder.Services.AddScoped<IResetLinkSender, DevelopmentResetLinkSender>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 builder.Services.AddScoped<IStudentConsultationService, StudentConsultationService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<ConsultEase.Services.Appointments.IRemarkService, ConsultEase.Services.Appointments.RemarkService>();
 
 var app = builder.Build();
 

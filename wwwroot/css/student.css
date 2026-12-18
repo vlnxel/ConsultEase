@@ -4,26 +4,26 @@
    ============================================================================ */
 
 :root {
-    --stu-canvas: #ede7dc;
-    --stu-surface: #f2ece2;
-    --stu-inset: #e8e1d5;
+    --stu-canvas: #ECE6DA;
+    --stu-surface: #ECE6DA;
+    --stu-inset: #E3DDD0;
     --stu-maroon: #6e0f1c;
     --stu-maroon-dark: #540b15;
     --stu-text: #1e1815;
     --stu-muted: #5c534c;
     --stu-border: rgba(110, 15, 28, 0.1);
     --stu-shadow-light: rgba(255, 255, 255, 0.85);
-    --stu-shadow-dark: rgba(168, 156, 138, 0.45);
+    --stu-shadow-dark: rgba(181, 169, 149, 0.70);
 }
 
 /* ---- Stat cards on the dashboard ---- */
 .stat-card {
-    border: 1px solid var(--stu-border);
-    border-radius: 20px;
+    border: none;
+    border-radius: 26px;
     padding: 1.4rem 1.5rem;
-    background: var(--stu-surface);
     height: 100%;
-    box-shadow: 10px 10px 22px var(--stu-shadow-dark), -10px -10px 22px var(--stu-shadow-light);
+    background: var(--stu-surface);
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
 }
 .stat-label { font-weight: 600; font-size: 1rem; color: var(--stu-text); }
 .stat-value { font-size: 2.4rem; font-weight: 700; line-height: 1.2; margin: .35rem 0; color: var(--stu-text); }
@@ -35,13 +35,13 @@
 .filter-tab {
     padding: .45rem 1.05rem;
     border-radius: 999px;
-    border: 1px solid var(--stu-border);
+    border: none;
     color: var(--stu-muted);
     text-decoration: none;
     font-size: .88rem;
     font-weight: 600;
     background: var(--stu-surface);
-    box-shadow: 5px 5px 12px var(--stu-shadow-dark), -5px -5px 12px var(--stu-shadow-light);
+    box-shadow: -6px -6px 14px 0px rgba(255, 255, 255, 0.85), 6px 6px 14px 0px rgba(181, 169, 149, 0.70);
     transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
 }
 .filter-tab:hover { color: var(--stu-text); transform: translateY(-1px); }
@@ -57,13 +57,13 @@
     display: inline-block;
     padding: .5rem 1rem;
     border-radius: 12px;
-    border: 1px solid var(--stu-border);
+    border: none;
     color: var(--stu-text);
     text-decoration: none;
     font-weight: 600;
     font-size: .9rem;
     background: var(--stu-surface);
-    box-shadow: 5px 5px 12px var(--stu-shadow-dark), -5px -5px 12px var(--stu-shadow-light);
+    box-shadow: -6px -6px 14px 0px rgba(255, 255, 255, 0.85), 6px 6px 14px 0px rgba(181, 169, 149, 0.70);
 }
 .date-chip:hover { transform: translateY(-1px); }
 .date-chip.active {
@@ -97,23 +97,23 @@
 .selection-bar {
     position: sticky;
     bottom: 1rem;
-    background: var(--stu-surface);
-    border: 1px solid var(--stu-border);
-    border-radius: 18px;
+    border: none;
+    border-radius: 22px;
     padding: .9rem 1.2rem;
-    box-shadow: 12px 12px 26px var(--stu-shadow-dark), -10px -10px 22px var(--stu-shadow-light);
+    background: var(--stu-surface);
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
 }
 
 /* ---- Professor cards in the directory ---- */
 .prof-card {
-    border: 1px solid var(--stu-border);
-    border-radius: 20px;
-    background: var(--stu-surface);
+    border: none;
+    border-radius: 26px;
     height: 100%;
     padding: 1.4rem;
     display: flex;
     flex-direction: column;
-    box-shadow: 10px 10px 22px var(--stu-shadow-dark), -10px -10px 22px var(--stu-shadow-light);
+    background: var(--stu-surface);
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
 }
 .course-tag {
     display: inline-block;

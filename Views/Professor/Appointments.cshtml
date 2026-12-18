@@ -32,14 +32,14 @@
 
 <div class="d-flex flex-wrap gap-2 mb-4">
     <a asp-action="Appointments"
-       class="btn btn-sm @(Model.SelectedStatus == null ? "btn-maroon" : "btn-outline-secondary")">
+       class="btn btn-sm @(Model.SelectedStatus == null ? "btn-maroon" : "btn-outline-soft")">
         All
     </a>
     @foreach (AppointmentStatusType st in Enum.GetValues(typeof(AppointmentStatusType)))
     {
         <a asp-action="Appointments"
            asp-route-status="@st"
-           class="btn btn-sm @(Model.SelectedStatus == st ? "btn-maroon" : "btn-outline-secondary")">
+           class="btn btn-sm @(Model.SelectedStatus == st ? "btn-maroon" : "btn-outline-soft")">
             @st
         </a>
     }
@@ -148,7 +148,7 @@ else
                                        style="width: 200px;"
                                        placeholder="Reason for rescheduling..."
                                        required />
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">Reschedule</button>
+                                <button type="submit" class="btn btn-sm btn-outline-soft">Reschedule</button>
                             </form>
                         }
                     </div>

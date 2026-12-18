@@ -4,6 +4,7 @@
     Layout = "_ProfessorLayout";
     ViewData["Title"] = "Consultation Requests";
     ViewData["ActiveNav"] = "appointments";
+    string FormatTime(TimeSpan t) => DateTime.Today.Add(t).ToString("h:mm tt");
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
@@ -73,11 +74,16 @@ else
                         </div>
                         <p class="mb-1"><strong>Purpose:</strong> @appt.AppointmentPurpose</p>
                         <p class="pro-subtle small mb-0">
-                            Booked: @appt.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt")
                             @if (appt.ConsultationSlot != null)
                             {
+                                <strong class="text-dark">
+                                    Consultation: @appt.ConsultationSlot.ConsultationDate.ToString("ddd, MMM d, yyyy")
+                                    &middot; @FormatTime(appt.ConsultationSlot.StartTime) &ndash; @FormatTime(appt.ConsultationSlot.EndTime)
+                                </strong>
                                 <span> &bull; Slot #@appt.ConsultationSlot.ConsultationId</span>
+                                <span> &bull; </span>
                             }
+                            Booked: @appt.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy h:mm tt")
                         </p>
                     </div>
 
@@ -133,12 +139,12 @@ else
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
                                 <input type="hidden" name="status" value="@Model.SelectedStatus" />
-                                <select name="newSlotId" class="form-select form-select-sm" style="width: 240px;" required>
+                                <select name="newSlotId" class="form-select form-select-sm" style="width: 260px;" required>
                                     <option value="">Select new slot...</option>
                                     @foreach (var slot in candidateSlots)
                                     {
                                         <option value="@slot.ConsultationId">
-                                            @slot.Date.ToString("MMM dd, yyyy") (@slot.StartTime.ToString(@"hh\:mm") - @slot.EndTime.ToString(@"hh\:mm"))
+                                            @slot.Date.ToString("MMM dd, yyyy") (@FormatTime(slot.StartTime) - @FormatTime(slot.EndTime))
                                         </option>
                                     }
                                 </select>
@@ -153,6 +159,43 @@ else
                         }
                     </div>
                 </div>
+
+                @if (appt.AppointmentStatus == AppointmentStatusType.RescheduleRequested &&
+                     Model.PendingReschedules != null &&
+                     Model.PendingReschedules.TryGetValue(appt.AppointmentId, out var pend))
+                {
+                    <div class="w-100 border-top pt-3 mt-3">
+                        <div class="small mb-2">
+                            <strong>@(pend.RequestedByMe ? "You requested to move this to:" : $"{pend.RequestedByName} requested to move this to:")</strong>
+                            @pend.NewDate.ToString("ddd, MMM d, yyyy") &middot; @FormatTime(pend.NewStart) &ndash; @FormatTime(pend.NewEnd)
+                            <span class="pro-subtle">(@pend.Reason)</span>
+                        </div>
+
+                        @if (pend.RequestedByMe)
+                        {
+                            <span class="small pro-subtle">Waiting for the student to accept or decline.</span>
+                        }
+                        else
+                        {
+                            <div class="d-flex gap-2">
+                                <form asp-action="RespondReschedule" method="post" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                    <input type="hidden" name="accept" value="true" />
+                                    <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                    <button type="submit" class="btn btn-sm btn-success">Accept new time</button>
+                                </form>
+                                <form asp-action="RespondReschedule" method="post" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                    <input type="hidden" name="accept" value="false" />
+                                    <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                }
             </div>
         }
     </div>

@@ -1,20 +1,30 @@
 using ConsultEase.Models.Accounts;
 using ConsultEase.Services.Auth;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace ConsultEase.Data
 {
     public class DbSeeder : IDbSeeder
     {
+        private const string DefaultSeedAdminEmail = "mericvinz@pup.edu.ph";
+
         private readonly ApplicationDbContext _context;
         private readonly IPasswordSecurityService _passwordSecurity;
+        private readonly IConfiguration _configuration;
+        private readonly ILogger<DbSeeder> _logger;
 
         public DbSeeder(
             ApplicationDbContext context,
-            IPasswordSecurityService passwordSecurity)
+            IPasswordSecurityService passwordSecurity,
+            IConfiguration configuration,
+            ILogger<DbSeeder> logger)
         {
             _context = context;
             _passwordSecurity = passwordSecurity;
+            _configuration = configuration;
+            _logger = logger;
         }
 
         public async Task SeedAsync()
@@ -95,10 +105,23 @@ namespace ConsultEase.Data
                 return;
             }
 
+            string adminEmail = string.IsNullOrWhiteSpace(_configuration["SeedAdmin:Email"])
+                ? DefaultSeedAdminEmail
+                : _configuration["SeedAdmin:Email"]!.Trim();
+
+            string? seedPassword = _configuration["SeedAdmin:Password"];
+            if (string.IsNullOrWhiteSpace(seedPassword))
+            {
+                _logger.LogWarning(
+                    "Skipping admin seed for {Email}: configure SeedAdmin:Password via user-secrets, environment variables, or configuration.",
+                    adminEmail);
+                return;
+            }
+
             var adminUser = new User
             {
                 RoleId = adminRole.RoleId,
-                UserEmail = "mericvinz@pup.edu.ph",
+                UserEmail = adminEmail,
                 UserFirstName = "Meric Vinz",
                 UserLastName = "Catungal",
                 UserIsVerified = true,
@@ -106,7 +129,7 @@ namespace ConsultEase.Data
                 CreatedAt = DateTime.UtcNow
             };
 
-            adminUser.UserPassword = _passwordSecurity.HashPassword(adminUser, "team10");
+            adminUser.UserPassword = _passwordSecurity.HashPassword(adminUser, seedPassword);
 
             _context.Users.Add(adminUser);
             await _context.SaveChangesAsync();

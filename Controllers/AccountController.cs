@@ -1,3 +1,5 @@
+using System.Text;
+using System.Security.Cryptography;
 using System.Security.Claims;
 using ConsultEase.Models.Accounts;
 using ConsultEase.Models.ViewModels;
@@ -262,12 +264,14 @@ namespace ConsultEase.Controllers
             return RedirectToAction("Index", "Professor");
         }
 
+        [Authorize(Roles = "Professor")]
         [HttpGet]
         public IActionResult ChangePassword()
         {
             return View(new ChangePasswordViewModel());
         }
 
+        [Authorize(Roles = "Professor")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         [EnableRateLimiting("AuthThrottle")]
@@ -288,6 +292,7 @@ namespace ConsultEase.Controllers
                 return View(model);
             }
 
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             TempData["ProfessorStatusMessage"] = "Your password has been updated. Please sign in with your new password.";
             return RedirectToAction(nameof(ProfessorLogin));
         }
@@ -318,12 +323,16 @@ namespace ConsultEase.Controllers
                 ? $"{user.UserFirstName} {user.UserLastName}"
                 : $"{user.UserFirstName} {user.UserMiddleName} {user.UserLastName}";
 
+            string pwdTag = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(user.UserPassword)))[..16];
+
             var claims = new List<Claim>
             {
                 new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
                 new(ClaimTypes.Name, fullName),
                 new(ClaimTypes.Email, user.UserEmail),
-                new(ClaimTypes.Role, roleName)
+                new(ClaimTypes.Role, roleName),
+                new("pwd_tag", pwdTag)
             };
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

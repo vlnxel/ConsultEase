@@ -12,17 +12,20 @@ namespace ConsultEase.Services.Auth
         private readonly IPasswordSecurityService _passwordSecurity;
         private readonly IStudentSectionLookupService _sectionLookup;
         private readonly IAdminDashboardNotifier _dashboardNotifier;
+        private readonly ILoginLockoutService _loginLockout;
 
         public StudentAuthService(
             ApplicationDbContext context,
             IPasswordSecurityService passwordSecurity,
             IStudentSectionLookupService sectionLookup,
-            IAdminDashboardNotifier dashboardNotifier)
+            IAdminDashboardNotifier dashboardNotifier,
+            ILoginLockoutService loginLockout)
         {
             _context = context;
             _passwordSecurity = passwordSecurity;
             _sectionLookup = sectionLookup;
             _dashboardNotifier = dashboardNotifier;
+            _loginLockout = loginLockout;
         }
 
         public async Task<AuthOperationResult> RegisterAsync(StudentRegisterViewModel model)
@@ -151,6 +154,15 @@ namespace ConsultEase.Services.Auth
         public async Task<AuthOperationResult> AuthenticateAsync(StudentLoginViewModel model)
         {
             string normalizedEmail = model.Email.Trim().ToLowerInvariant();
+            const string scope = "Student";
+
+            var lockout = _loginLockout.CheckLockout(scope, normalizedEmail);
+            if (lockout.IsLockedOut)
+            {
+                int minutes = Math.Max(1, (int)Math.Ceiling(lockout.Remaining.TotalMinutes));
+                return AuthOperationResult.Failure(
+                    $"Too many failed sign-in attempts. Try again in {minutes} minute(s).");
+            }
 
             var user = await _context.Users
                 .Include(u => u.Role)
@@ -158,6 +170,13 @@ namespace ConsultEase.Services.Auth
 
             if (user is null || user.Role?.RoleType != "Student")
             {
+                var updated = _loginLockout.RecordFailure(scope, normalizedEmail);
+                if (updated.IsLockedOut)
+                {
+                    int minutes = Math.Max(1, (int)Math.Ceiling(updated.Remaining.TotalMinutes));
+                    return AuthOperationResult.Failure(
+                        $"Too many failed sign-in attempts. Try again in {minutes} minute(s).");
+                }
                 return AuthOperationResult.Failure("Invalid email or password.");
             }
 
@@ -169,9 +188,17 @@ namespace ConsultEase.Services.Auth
             bool passwordValid = _passwordSecurity.VerifyPassword(user, model.Password);
             if (!passwordValid)
             {
+                var updated = _loginLockout.RecordFailure(scope, normalizedEmail);
+                if (updated.IsLockedOut)
+                {
+                    int minutes = Math.Max(1, (int)Math.Ceiling(updated.Remaining.TotalMinutes));
+                    return AuthOperationResult.Failure(
+                        $"Too many failed sign-in attempts. Try again in {minutes} minute(s).");
+                }
                 return AuthOperationResult.Failure("Invalid email or password.");
             }
 
+            _loginLockout.ResetFailures(scope, normalizedEmail);
             return AuthOperationResult.Success(user);
         }
     }

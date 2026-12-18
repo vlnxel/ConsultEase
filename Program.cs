@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Authentication;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using ConsultEase.Data;
 using ConsultEase.Services.Admin;
 using ConsultEase.Services.Auth;
@@ -47,10 +51,52 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.SlidingExpiration = true;
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnValidatePrincipal = async context =>
+            {
+                string? userIdValue = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdValue, out int userId))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                var account = await db.Users
+                    .AsNoTracking()
+                    .Where(u => u.UserId == userId)
+                    .Select(u => new { u.UserIsActive, u.UserPassword })
+                    .FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                if (account is null || !account.UserIsActive)
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    return;
+                }
+
+                string currentPwdTag = Convert.ToHexString(
+                    SHA256.HashData(Encoding.UTF8.GetBytes(account.UserPassword)))[..16];
+                string? cookiePwdTag = context.Principal?.FindFirstValue("pwd_tag");
+
+                if (cookiePwdTag is not null && !string.Equals(cookiePwdTag, currentPwdTag, StringComparison.Ordinal))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                }
+            }
+        };
     });
 
 builder.Services.AddScoped<IDbSeeder, DbSeeder>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ILoginLockoutService, LoginLockoutService>();
 builder.Services.AddScoped<IPasswordSecurityService, PasswordSecurityService>();
 builder.Services.AddScoped<IStudentSectionLookupService, StudentSectionLookupService>();
 builder.Services.AddScoped<IStudentAuthService, StudentAuthService>();

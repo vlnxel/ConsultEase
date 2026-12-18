@@ -110,6 +110,7 @@ builder.Services.AddScoped<IProfessorAppointmentService, ProfessorAppointmentSer
 builder.Services.AddScoped<IAppointmentAuditService, AppointmentAuditService>();
 builder.Services.AddScoped<ConsultEase.Services.Communication.ISystemRatingService, ConsultEase.Services.Communication.SystemRatingService>();
 builder.Services.AddScoped<IAdminDashboardNotifier, SignalRAdminDashboardNotifier>();
+builder.Services.AddScoped<IRescheduleService, RescheduleService>();
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IPasswordResetTokenService, PasswordResetTokenService>();
 builder.Services.AddScoped<IResetLinkSender, DevelopmentResetLinkSender>();

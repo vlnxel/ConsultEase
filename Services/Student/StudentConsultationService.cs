@@ -189,11 +189,18 @@ namespace ConsultEase.Services.Student
                     s.MeetingLink,
                     s.RoomLocation,
                     s.IsClosed,
-                    ActiveBookingCount = s.Appointments.Count(a => SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus)),
+                    ActiveBookingCount = s.Appointments.Count(a =>
+                        a.AppointmentStatus == AppointmentStatusType.Pending ||
+                        a.AppointmentStatus == AppointmentStatusType.Approved ||
+                        a.AppointmentStatus == AppointmentStatusType.Rescheduled ||
+                        a.AppointmentStatus == AppointmentStatusType.RescheduleRequested),
                     IsMine = s.Appointments.Any(a =>
                         a.Student != null &&
                         a.Student.UserId == myUserId &&
-                        SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus))
+                        (a.AppointmentStatus == AppointmentStatusType.Pending ||
+                         a.AppointmentStatus == AppointmentStatusType.Approved ||
+                         a.AppointmentStatus == AppointmentStatusType.Rescheduled ||
+                         a.AppointmentStatus == AppointmentStatusType.RescheduleRequested))
                 })
                 .ToListAsync();
 
@@ -273,7 +280,11 @@ namespace ConsultEase.Services.Student
                     MiddleName = s.Professor != null && s.Professor.User != null ? s.Professor.User.UserMiddleName : null,
                     LastName = s.Professor != null && s.Professor.User != null ? s.Professor.User.UserLastName : string.Empty,
                     FacultyNumber = s.Professor != null ? s.Professor.FacultyNumber : string.Empty,
-                    ActiveBookingCount = s.Appointments.Count(a => SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus))
+                    ActiveBookingCount = s.Appointments.Count(a =>
+                        a.AppointmentStatus == AppointmentStatusType.Pending ||
+                        a.AppointmentStatus == AppointmentStatusType.Approved ||
+                        a.AppointmentStatus == AppointmentStatusType.Rescheduled ||
+                        a.AppointmentStatus == AppointmentStatusType.RescheduleRequested)
                 })
                 .FirstOrDefaultAsync();
 
@@ -373,7 +384,10 @@ namespace ConsultEase.Services.Student
                     .AnyAsync(a =>
                         a.ConsultationId == slot.ConsultationId &&
                         a.StudentId == student.StudentId &&
-                        SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus));
+                        (a.AppointmentStatus == AppointmentStatusType.Pending ||
+                         a.AppointmentStatus == AppointmentStatusType.Approved ||
+                         a.AppointmentStatus == AppointmentStatusType.Rescheduled ||
+                         a.AppointmentStatus == AppointmentStatusType.RescheduleRequested));
 
                 if (alreadyBooked)
                 {
@@ -384,7 +398,10 @@ namespace ConsultEase.Services.Student
                 var activeBookingsCount = await _context.Appointments
                     .CountAsync(a =>
                         a.ConsultationId == slot.ConsultationId &&
-                        SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus));
+                        (a.AppointmentStatus == AppointmentStatusType.Pending ||
+                         a.AppointmentStatus == AppointmentStatusType.Approved ||
+                         a.AppointmentStatus == AppointmentStatusType.Rescheduled ||
+                         a.AppointmentStatus == AppointmentStatusType.RescheduleRequested));
 
                 if (activeBookingsCount >= slot.MaxStudents)
                 {

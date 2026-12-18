@@ -29,9 +29,17 @@ namespace ConsultEase.Controllers
         }
 
         [HttpGet]
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            int userId = GetUserId();
+            string name = User.FindFirstValue(ClaimTypes.Name)
+                          ?? User.Identity?.Name
+                          ?? "Professor";
+
+            var vm = await _appointmentService.GetDashboardAsync(userId, name)
+                     ?? new ProfessorDashboardViewModel { ProfessorName = name };
+
+            return View(vm);
         }
 
         [HttpGet]
@@ -108,7 +116,7 @@ namespace ConsultEase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Approve(int appointmentId, string? note, AppointmentStatusType? status)
+        public async Task<IActionResult> Approve(int appointmentId, string? note, AppointmentStatusType? status, string? returnTo = null)
         {
             var userId = GetUserId();
             var result = await _appointmentService.ApproveAsync(appointmentId, userId, userId, note);
@@ -118,12 +126,12 @@ namespace ConsultEase.Controllers
             else
                 TempData["WorkflowError"] = result.ErrorMessage ?? "Could not approve request.";
 
-            return RedirectToAction(nameof(Appointments), new { status });
+            return RedirectAfterWorkflow(returnTo, status);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Decline(int appointmentId, string reason, AppointmentStatusType? status)
+        public async Task<IActionResult> Decline(int appointmentId, string reason, AppointmentStatusType? status, string? returnTo = null)
         {
             var userId = GetUserId();
             var result = await _appointmentService.DeclineAsync(appointmentId, userId, userId, reason);
@@ -133,12 +141,12 @@ namespace ConsultEase.Controllers
             else
                 TempData["WorkflowError"] = result.ErrorMessage ?? "Could not decline request.";
 
-            return RedirectToAction(nameof(Appointments), new { status });
+            return RedirectAfterWorkflow(returnTo, status);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Complete(int appointmentId, AppointmentStatusType? status)
+        public async Task<IActionResult> Complete(int appointmentId, AppointmentStatusType? status, string? returnTo = null)
         {
             var userId = GetUserId();
             var result = await _appointmentService.CompleteAsync(appointmentId, userId, userId);
@@ -148,7 +156,7 @@ namespace ConsultEase.Controllers
             else
                 TempData["WorkflowError"] = result.ErrorMessage ?? "Could not mark appointment as completed.";
 
-            return RedirectToAction(nameof(Appointments), new { status });
+            return RedirectAfterWorkflow(returnTo, status);
         }
 
         [HttpPost]
@@ -185,6 +193,14 @@ namespace ConsultEase.Controllers
                 TempData["ProfessorError"] = message;
 
             return RedirectToAction(nameof(Index));
+        }
+
+        private IActionResult RedirectAfterWorkflow(string? returnTo, AppointmentStatusType? status)
+        {
+            if (string.Equals(returnTo, "overview", StringComparison.OrdinalIgnoreCase))
+                return RedirectToAction(nameof(Index));
+
+            return RedirectToAction(nameof(Appointments), new { status });
         }
 
         private int GetUserId()

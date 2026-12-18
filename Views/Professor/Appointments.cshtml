@@ -4,6 +4,8 @@
     Layout = "_ProfessorLayout";
     ViewData["Title"] = "Consultation Requests";
     ViewData["ActiveNav"] = "appointments";
+
+    string FormatTime(TimeSpan t) => DateTime.Today.Add(t).ToString("h:mm tt");
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
@@ -64,6 +66,9 @@ else
                 .Where(s => s.ConsultationId != appt.ConsultationId)
                 .ToList();
 
+            var pendingReschedule = Model.PendingReschedules
+                .FirstOrDefault(r => r.AppointmentId == appt.AppointmentId);
+
             <div class="pro-card p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div>
@@ -72,13 +77,57 @@ else
                             <partial name="_StatusPill" model="appt.AppointmentStatus" />
                         </div>
                         <p class="mb-1"><strong>Purpose:</strong> @appt.AppointmentPurpose</p>
+
+                        @if (appt.ConsultationSlot != null)
+                        {
+                            <p class="mb-1 small fw-semibold">
+                                Consultation: @appt.ConsultationSlot.ConsultationDate.ToString("ddd, MMM d, yyyy")
+                                &middot; @FormatTime(appt.ConsultationSlot.StartTime) &ndash; @FormatTime(appt.ConsultationSlot.EndTime)
+                                <span class="pro-subtle fw-normal"> &bull; Slot #@appt.ConsultationSlot.ConsultationId</span>
+                            </p>
+                        }
+
                         <p class="pro-subtle small mb-0">
                             Booked: @appt.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt")
-                            @if (appt.ConsultationSlot != null)
-                            {
-                                <span> &bull; Slot #@appt.ConsultationSlot.ConsultationId</span>
-                            }
                         </p>
+
+                        @if (pendingReschedule != null)
+                        {
+                            <div class="alert alert-warning mt-3 mb-0 py-2 px-3 small">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <strong>Reschedule requested:</strong>
+                                        @if (pendingReschedule.NewSlot != null)
+                                        {
+                                            <span>
+                                                @pendingReschedule.NewSlot.ConsultationDate.ToString("ddd, MMM d, yyyy")
+                                                (@FormatTime(pendingReschedule.NewSlot.StartTime) &ndash; @FormatTime(pendingReschedule.NewSlot.EndTime))
+                                            </span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(pendingReschedule.Reason))
+                                        {
+                                            <span> &mdash; @pendingReschedule.Reason</span>
+                                        }
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <form asp-action="RespondReschedule" method="post" class="d-inline m-0">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                            <input type="hidden" name="accept" value="true" />
+                                            <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                            <button type="submit" class="btn btn-sm btn-success">Accept new time</button>
+                                        </form>
+                                        <form asp-action="RespondReschedule" method="post" class="d-inline m-0">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                            <input type="hidden" name="accept" value="false" />
+                                            <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        }
                     </div>
 
                     <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -138,7 +187,7 @@ else
                                     @foreach (var slot in candidateSlots)
                                     {
                                         <option value="@slot.ConsultationId">
-                                            @slot.Date.ToString("MMM dd, yyyy") (@slot.StartTime.ToString(@"hh\:mm") - @slot.EndTime.ToString(@"hh\:mm"))
+                                            @slot.Date.ToString("MMM dd, yyyy") (@FormatTime(slot.StartTime) - @FormatTime(slot.EndTime))
                                         </option>
                                     }
                                 </select>

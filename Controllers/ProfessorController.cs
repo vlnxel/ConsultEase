@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ConsultEase.Controllers
 {
-    // Only logged-in professors can access this controller. Students and admins cannot.
     [Authorize(Roles = "Professor")]
     public class ProfessorController : Controller
     {
@@ -32,7 +31,6 @@ namespace ConsultEase.Controllers
             return View();
         }
 
-        // PROFESSOR SCHEDULE/OFFICE HOURS PAGE SETUP
         [HttpGet]
         public async Task<IActionResult> Schedule()
         {
@@ -64,7 +62,6 @@ namespace ConsultEase.Controllers
             return RedirectToAction(nameof(Schedule));
         }
 
-        // REMOVE A SLOT
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteSlot(int consultationId)
@@ -83,17 +80,24 @@ namespace ConsultEase.Controllers
             return RedirectToAction(nameof(Schedule));
         }
 
-        // FEATURE #6: PROFESSOR APPROVAL & STATUS WORKFLOW
         [HttpGet]
         public async Task<IActionResult> Appointments(AppointmentStatusType? status)
         {
             var userId = GetUserId();
             var items = await _appointmentService.GetProfessorAppointmentsAsync(userId, status);
+            var scheduleVm = await BuildScheduleModelAsync();
+
+            var availableSlots = scheduleVm.UpcomingSlots
+                .Where(s => !s.IsClosed && !s.IsFull && (s.Date.Date + s.StartTime > DateTime.Now))
+                .OrderBy(s => s.Date)
+                .ThenBy(s => s.StartTime)
+                .ToList();
 
             var vm = new ProfessorAppointmentsViewModel
             {
                 SelectedStatus = status,
-                Appointments = items
+                Appointments = items,
+                AvailableSlots = availableSlots
             };
 
             return View(vm);
@@ -144,7 +148,21 @@ namespace ConsultEase.Controllers
             return RedirectToAction(nameof(Appointments), new { status });
         }
 
-        // FEATURE #10: EMERGENCY "UNAVAILABLE TODAY" BUTTON
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Reschedule(int appointmentId, int newSlotId, string reason, AppointmentStatusType? status)
+        {
+            var userId = GetUserId();
+            var result = await _appointmentService.RescheduleAsync(appointmentId, userId, userId, newSlotId, reason);
+
+            if (result.Success)
+                TempData["WorkflowSuccess"] = "Consultation rescheduled successfully.";
+            else
+                TempData["WorkflowError"] = result.ErrorMessage ?? "Could not reschedule appointment.";
+
+            return RedirectToAction(nameof(Appointments), new { status });
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UnavailableToday(string? reason = null)

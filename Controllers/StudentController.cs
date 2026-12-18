@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ConsultEase.Models.ViewModels;
 using ConsultEase.Services.Appointments;
+using ConsultEase.Services.Communication;
 using ConsultEase.Services.Student;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,16 +13,19 @@ namespace ConsultEase.Controllers
     {
         private readonly IStudentConsultationService _consultationService;
         private readonly IAppointmentAuditService _auditService;
+        private readonly ISystemRatingService _ratingService;
         private readonly IWebHostEnvironment _environment;
 
         public StudentController(
             IStudentConsultationService consultationService,
             IWebHostEnvironment environment,
-            IAppointmentAuditService auditService)
+            IAppointmentAuditService auditService,
+            ISystemRatingService ratingService)
         {
             _consultationService = consultationService;
             _environment = environment;
             _auditService = auditService;
+            _ratingService = ratingService;
         }
 
         // Feature #2: Search & filter verified professors
@@ -149,7 +153,36 @@ namespace ConsultEase.Controllers
                 userIdClaim,
                 status);
 
+            ViewBag.RatedAppointmentIds = userIdClaim.HasValue
+                ? await _ratingService.GetRatedAppointmentIdsAsync(userIdClaim.Value)
+                : new HashSet<int>();
+
             return View(viewModel);
+        }
+
+        // Feature #13: Submit System Smoothness Rating (completed appointments only)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RateSystem(int appointmentId, int ratingScore, string? feedback)
+        {
+            var userId = GetUserId();
+            if (!userId.HasValue)
+            {
+                TempData["ErrorMessage"] = "Unable to identify your account. Please sign in again.";
+                return RedirectToAction(nameof(MyAppointments));
+            }
+
+            var result = await _ratingService.SubmitRatingAsync(userId.Value, appointmentId, ratingScore, feedback);
+            if (result.Success)
+            {
+                TempData["SuccessMessage"] = "Thank you for rating the system!";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not submit your rating.";
+            }
+
+            return RedirectToAction(nameof(MyAppointments));
         }
 
         // Reads the logged-in user's ID from the login cookie

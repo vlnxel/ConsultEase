@@ -60,6 +60,8 @@ else
                 ? $"{appt.Student.User.UserFirstName} {appt.Student.User.UserLastName}".Trim()
                 : $"Student #{appt.StudentId}";
 
+            Model.PendingReschedules.TryGetValue(appt.AppointmentId, out var pending);
+            string T(TimeSpan t) => DateTime.Today.Add(t).ToString("h:mm tt");
             var candidateSlots = Model.AvailableSlots
                 .Where(s => s.ConsultationId != appt.ConsultationId)
                 .ToList();
@@ -72,6 +74,14 @@ else
                             <partial name="_StatusPill" model="appt.AppointmentStatus" />
                         </div>
                         <p class="mb-1"><strong>Purpose:</strong> @appt.AppointmentPurpose</p>
+                        @if (pending != null)
+                        {
+                            <p class="mb-1 small">
+                                <strong>Reschedule @(pending.RequestedByMe ? "you requested" : "requested by " + pending.RequestedByName):</strong>
+                                @pending.NewDate.ToString("ddd, MMM d") · @T(pending.NewStart) – @T(pending.NewEnd)
+                                <span class="pro-subtle">(@pending.Reason)</span>
+                            </p>
+                        }
                         <p class="pro-subtle small mb-0">
                             Booked: @appt.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt")
                             @if (appt.ConsultationSlot != null)
@@ -89,7 +99,31 @@ else
                             Remarks
                         </a>
 
-                        @if (appt.AppointmentStatus == AppointmentStatusType.Pending)
+                        @if (appt.AppointmentStatus == AppointmentStatusType.RescheduleRequested && pending != null)
+                        {
+                            if (pending.RequestedByMe)
+                            {
+                                <span class="pro-subtle small">Waiting for the student to answer your reschedule request.</span>
+                            }
+                            else
+                            {
+                                <form asp-action="RespondReschedule" method="post" class="d-inline m-0">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                    <input type="hidden" name="accept" value="true" />
+                                    <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                    <button type="submit" class="btn btn-sm btn-success">Accept new time</button>
+                                </form>
+                                <form asp-action="RespondReschedule" method="post" class="d-inline m-0">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                    <input type="hidden" name="accept" value="false" />
+                                    <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Decline</button>
+                                </form>
+                            }
+                        }
+                        else if (appt.AppointmentStatus == AppointmentStatusType.Pending)
                         {
                             <form asp-action="Approve" method="post" class="d-flex flex-wrap gap-2 align-items-center m-0">
                                 @Html.AntiForgeryToken()
@@ -146,9 +180,9 @@ else
                                        name="reason"
                                        class="form-control form-control-sm"
                                        style="width: 200px;"
-                                       placeholder="Reason for rescheduling..."
+                                       placeholder="Reason for the change..."
                                        required />
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">Reschedule</button>
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Request reschedule</button>
                             </form>
                         }
                     </div>

@@ -43,6 +43,31 @@ namespace ConsultEase.Services.Admin
             return AuthOperationResult.Success(new User());
         }
 
+        // Admin spec #12: "Add/edit subject list"
+        public async Task<AuthOperationResult> EditCourseAsync(EditCourseInputModel input)
+        {
+            string code = (input.CourseCode ?? string.Empty).Trim().ToUpperInvariant();
+            string name = (input.CourseName ?? string.Empty).Trim();
+
+            if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name))
+                return AuthOperationResult.Failure("Course code and course title are required.");
+
+            var course = await _context.Courses.FirstOrDefaultAsync(c => c.CourseId == input.CourseId);
+            if (course is null)
+                return AuthOperationResult.Failure("Course not found.");
+
+            bool duplicate = await _context.Courses.AnyAsync(c =>
+                c.CourseId != input.CourseId && c.CourseCode.ToUpper() == code);
+            if (duplicate)
+                return AuthOperationResult.Failure($"Course {code} already exists.");
+
+            course.CourseCode = code;
+            course.CourseName = name;
+            await _context.SaveChangesAsync();
+
+            return AuthOperationResult.Success(new User());
+        }
+
         public async Task<AuthOperationResult> ToggleCourseActiveAsync(int courseId)
         {
             var course = await _context.Courses.FirstOrDefaultAsync(c => c.CourseId == courseId);

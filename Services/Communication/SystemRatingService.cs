@@ -50,12 +50,20 @@ namespace ConsultEase.Services.Communication
                 AppointmentId = appointmentId,
                 StudentId = student.StudentId,
                 RatingScore = score,
-                Feedback = string.IsNullOrWhiteSpace(feedback) ? null : feedback.Trim(),
+                Feedback = string.IsNullOrWhiteSpace(feedback) ? null : (feedback.Trim().Length > 500 ? feedback.Trim()[..500] : feedback.Trim()),
                 CreatedAt = DateTime.UtcNow
             };
 
             _context.SystemRatings.Add(rating);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Unique index hit: a double-click already saved this rating
+                return (false, "You have already submitted a system rating for this consultation.");
+            }
 
             return (true, null);
         }

@@ -15,23 +15,28 @@ namespace ConsultEase.Controllers
         private readonly IProfessorAppointmentService _appointmentService;
         private readonly IAppointmentAuditService _auditService;
         private readonly IUnavailabilityService _unavailabilityService;
+        private readonly IRescheduleService _rescheduleService;
 
         public ProfessorController(
             IProfessorScheduleService scheduleService,
             IProfessorAppointmentService appointmentService,
             IUnavailabilityService unavailabilityService,
-            IAppointmentAuditService auditService)
+            IAppointmentAuditService auditService,
+            IRescheduleService rescheduleService)
         {
             _scheduleService = scheduleService;
             _appointmentService = appointmentService;
             _unavailabilityService = unavailabilityService;
             _auditService = auditService;
+            _rescheduleService = rescheduleService;
         }
 
         [HttpGet]
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            string name = User.FindFirstValue(ClaimTypes.Name) ?? "Professor";
+            var vm = await _appointmentService.GetDashboardAsync(GetUserId(), name);
+            return View(vm);
         }
 
         [HttpGet]
@@ -100,7 +105,8 @@ namespace ConsultEase.Controllers
             {
                 SelectedStatus = status,
                 Appointments = items,
-                AvailableSlots = availableSlots
+                AvailableSlots = availableSlots,
+                PendingReschedules = await _rescheduleService.GetPendingAsync(items.Select(i => i.AppointmentId), userId)
             };
 
             return View(vm);
@@ -108,7 +114,7 @@ namespace ConsultEase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Approve(int appointmentId, string? note, AppointmentStatusType? status)
+        public async Task<IActionResult> Approve(int appointmentId, string? note, AppointmentStatusType? status, string? returnTo = null)
         {
             var userId = GetUserId();
             var result = await _appointmentService.ApproveAsync(appointmentId, userId, userId, note);
@@ -118,12 +124,12 @@ namespace ConsultEase.Controllers
             else
                 TempData["WorkflowError"] = result.ErrorMessage ?? "Could not approve request.";
 
-            return RedirectToAction(nameof(Appointments), new { status });
+            return RedirectAfterWorkflow(returnTo, status);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Decline(int appointmentId, string reason, AppointmentStatusType? status)
+        public async Task<IActionResult> Decline(int appointmentId, string reason, AppointmentStatusType? status, string? returnTo = null)
         {
             var userId = GetUserId();
             var result = await _appointmentService.DeclineAsync(appointmentId, userId, userId, reason);
@@ -133,7 +139,7 @@ namespace ConsultEase.Controllers
             else
                 TempData["WorkflowError"] = result.ErrorMessage ?? "Could not decline request.";
 
-            return RedirectToAction(nameof(Appointments), new { status });
+            return RedirectAfterWorkflow(returnTo, status);
         }
 
         [HttpPost]
@@ -151,17 +157,32 @@ namespace ConsultEase.Controllers
             return RedirectToAction(nameof(Appointments), new { status });
         }
 
+        // Feature #9: professor asks the STUDENT to move the consultation (student must accept)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reschedule(int appointmentId, int newSlotId, string reason, AppointmentStatusType? status)
         {
-            var userId = GetUserId();
-            var result = await _appointmentService.RescheduleAsync(appointmentId, userId, userId, newSlotId, reason);
+            var result = await _rescheduleService.RequestAsync(appointmentId, GetUserId(), true, newSlotId, reason);
 
             if (result.Success)
-                TempData["WorkflowSuccess"] = "Consultation rescheduled successfully.";
+                TempData["WorkflowSuccess"] = "Reschedule request sent. The student must accept it before the time changes.";
             else
-                TempData["WorkflowError"] = result.ErrorMessage ?? "Could not reschedule appointment.";
+                TempData["WorkflowError"] = result.ErrorMessage ?? "Could not send the reschedule request.";
+
+            return RedirectToAction(nameof(Appointments), new { status });
+        }
+
+        // Feature #9: professor accepts / declines a reschedule the STUDENT asked for
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RespondReschedule(int appointmentId, bool accept, AppointmentStatusType? status)
+        {
+            var result = await _rescheduleService.RespondAsync(appointmentId, GetUserId(), true, accept);
+
+            if (result.Success)
+                TempData["WorkflowSuccess"] = accept ? "Reschedule accepted. The consultation was moved." : "Reschedule declined.";
+            else
+                TempData["WorkflowError"] = result.ErrorMessage ?? "Could not answer the reschedule request.";
 
             return RedirectToAction(nameof(Appointments), new { status });
         }
@@ -185,6 +206,14 @@ namespace ConsultEase.Controllers
                 TempData["ProfessorError"] = message;
 
             return RedirectToAction(nameof(Index));
+        }
+
+        // Approve/Decline can be done from the Overview page or the Requests page; go back to where it started.
+        private IActionResult RedirectAfterWorkflow(string? returnTo, AppointmentStatusType? status)
+        {
+            return string.Equals(returnTo, "overview", StringComparison.OrdinalIgnoreCase)
+                ? RedirectToAction(nameof(Index))
+                : RedirectToAction(nameof(Appointments), new { status });
         }
 
         private int GetUserId()

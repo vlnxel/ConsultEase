@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ConsultEase.Data;
 using ConsultEase.Models.Appointments;
 using ConsultEase.Models.Enums;
+using ConsultEase.Models.ViewModels;
 using ConsultEase.Services.Communication;
 
 namespace ConsultEase.Services.Appointments
@@ -20,6 +21,52 @@ namespace ConsultEase.Services.Appointments
             _context = context;
             _notificationService = notificationService;
             _auditService = auditService;
+        }
+
+        // Data for the professor Overview page: pending requests + today's approved consultations.
+        public async Task<ProfessorDashboardViewModel> GetDashboardAsync(int professorUserId, string professorName)
+        {
+            var model = new ProfessorDashboardViewModel { ProfessorName = professorName };
+
+            var professor = await _context.Professors
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.UserId == professorUserId);
+
+            if (professor == null)
+                return model;
+
+            model.IsVerified = professor.IsVerified;
+
+            var baseQuery = _context.Appointments
+                .AsNoTracking()
+                .Include(a => a.ConsultationSlot)
+                .Include(a => a.Student)
+                    .ThenInclude(s => s!.User)
+                .Where(a => a.ConsultationSlot != null && a.ConsultationSlot.ProfessorId == professor.ProfessorId);
+
+            model.PendingRequests = await baseQuery
+                .Where(a => a.AppointmentStatus == AppointmentStatusType.Pending)
+                .OrderByDescending(a => a.CreatedAt)
+                .ToListAsync();
+
+            model.RescheduleWaitingCount = await _context.RescheduleRequests
+                .AsNoTracking()
+                .CountAsync(r => r.Status == RescheduleStatusType.Pending
+                              && r.RequestedById != professorUserId
+                              && r.Appointment != null
+                              && r.Appointment.AppointmentStatus == AppointmentStatusType.RescheduleRequested
+                              && r.Appointment.ConsultationSlot != null
+                              && r.Appointment.ConsultationSlot.ProfessorId == professor.ProfessorId);
+
+            var today = DateTime.Today;
+            model.TodayAppointments = (await baseQuery
+                    .Where(a => a.AppointmentStatus == AppointmentStatusType.Approved
+                             && a.ConsultationSlot!.ConsultationDate.Date == today)
+                    .ToListAsync())
+                .OrderBy(a => a.ConsultationSlot!.StartTime)
+                .ToList();
+
+            return model;
         }
 
         public async Task<List<Appointment>> GetProfessorAppointmentsAsync(
@@ -157,99 +204,6 @@ namespace ConsultEase.Services.Appointments
             return AppointmentWorkflowResult.Ok();
         }
 
-        public async Task<AppointmentWorkflowResult> RescheduleAsync(
-            int appointmentId,
-            int professorUserId,
-            int authorUserId,
-            int newSlotId,
-            string reason)
-        {
-            if (string.IsNullOrWhiteSpace(reason))
-                return AppointmentWorkflowResult.Fail("Please provide a reason for rescheduling.");
-
-            var professorId = await ResolveProfessorIdAsync(professorUserId);
-            if (professorId == null)
-                return AppointmentWorkflowResult.Fail("Professor account not found.");
-
-            var appointment = await LoadOwnedAppointmentAsync(appointmentId, professorUserId);
-            if (appointment == null)
-                return AppointmentWorkflowResult.Fail("Consultation request not found.");
-
-            if (appointment.AppointmentStatus != AppointmentStatusType.Pending &&
-                appointment.AppointmentStatus != AppointmentStatusType.Approved)
-            {
-                return AppointmentWorkflowResult.Fail($"Cannot reschedule an appointment that is already {appointment.AppointmentStatus}.");
-            }
-
-            if (appointment.ConsultationId == newSlotId)
-                return AppointmentWorkflowResult.Fail("Please select a different consultation slot.");
-
-            var newSlot = await _context.ConsultationSlots
-                .Include(s => s.Appointments)
-                .FirstOrDefaultAsync(s => s.ConsultationId == newSlotId && s.ProfessorId == professorId.Value);
-
-            if (newSlot == null)
-                return AppointmentWorkflowResult.Fail("Selected consultation slot not found.");
-
-            if (newSlot.IsClosed)
-                return AppointmentWorkflowResult.Fail("The selected consultation slot is closed.");
-
-            if (newSlot.ConsultationDate.Date + newSlot.StartTime <= DateTime.Now)
-                return AppointmentWorkflowResult.Fail("New consultation slot must be in the future.");
-
-            var activeCount = newSlot.Appointments.Count(a =>
-                a.AppointmentStatus == AppointmentStatusType.Pending ||
-                a.AppointmentStatus == AppointmentStatusType.Approved ||
-                a.AppointmentStatus == AppointmentStatusType.Rescheduled);
-
-            if (activeCount >= newSlot.MaxStudents)
-                return AppointmentWorkflowResult.Fail("The selected consultation slot is already full.");
-
-            var oldStatus = appointment.AppointmentStatus;
-
-            appointment.ConsultationId = newSlot.ConsultationId;
-            appointment.AppointmentStatus = AppointmentStatusType.Rescheduled;
-            appointment.UpdatedAt = DateTime.UtcNow;
-
-            appointment.Remarks.Add(new Remark
-            {
-                AuthorId = authorUserId,
-                Message = $"[Rescheduled] {reason.Trim()}",
-                CreatedAt = DateTime.UtcNow
-            });
-
-            _context.RescheduleRequests.Add(new RescheduleRequest
-            {
-                AppointmentId = appointment.AppointmentId,
-                RequestedById = authorUserId,
-                NewSlotId = newSlot.ConsultationId,
-                Reason = reason.Trim(),
-                Status = RescheduleStatusType.Accepted,
-                CreatedAt = DateTime.UtcNow
-            });
-
-            _context.AppointmentHistories.Add(new AppointmentHistory
-            {
-                AppointmentId = appointment.AppointmentId,
-                ChangedById = authorUserId,
-                OldStatus = oldStatus,
-                NewStatus = AppointmentStatusType.Rescheduled,
-                ChangedAt = DateTime.UtcNow
-            });
-
-            await _context.SaveChangesAsync();
-
-            if (appointment.Student?.UserId > 0)
-            {
-                await _notificationService.CreateAsync(
-                    appointment.Student.UserId,
-                    appointment.AppointmentId,
-                    $"Your consultation appointment was rescheduled to {newSlot.ConsultationDate:MMM dd, yyyy} ({newSlot.StartTime:hh\\:mm}): {reason.Trim()}");
-            }
-
-            return AppointmentWorkflowResult.Ok();
-        }
-
         private async Task<int?> ResolveProfessorIdAsync(int professorUserId)
         {
             if (professorUserId <= 0)
@@ -261,16 +215,9 @@ namespace ConsultEase.Services.Appointments
                 .Select(p => (int?)p.ProfessorId)
                 .FirstOrDefaultAsync();
 
-            if (profByUser.HasValue)
-                return profByUser.Value;
-
-            var profById = await _context.Professors
-                .AsNoTracking()
-                .Where(p => p.ProfessorId == professorUserId)
-                .Select(p => (int?)p.ProfessorId)
-                .FirstOrDefaultAsync();
-
-            return profById;
+            // Only the UserId -> Professor mapping is valid. (The old fallback matched
+            // ProfessorId == UserId, which could point at a DIFFERENT professor's record.)
+            return profByUser;
         }
 
         private async Task<Appointment?> LoadOwnedAppointmentAsync(int appointmentId, int professorUserId)

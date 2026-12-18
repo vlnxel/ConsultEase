@@ -1,3 +1,5 @@
+@model ConsultEase.Models.ViewModels.ProfessorDashboardViewModel
+@using ConsultEase.Models.Enums
 @{
     Layout = "_ProfessorLayout";
     ViewData["Title"] = "Professor Overview";
@@ -5,28 +7,8 @@
 
     int hour = DateTime.Now.Hour;
     string greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    string FormatTime(TimeSpan t) => DateTime.Today.Add(t).ToString("h:mm tt");
 }
-
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-    <div>
-        <h1 class="pro-page-title mb-1">@greeting, @(User.Identity?.Name ?? "Professor")</h1>
-        <p class="pro-subtle mb-0">Review student consultation requests and keep your office hours updated.</p>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-        <a asp-action="Appointments" class="btn btn-maroon px-4 py-2">View Requests</a>
-        <a asp-action="Schedule" class="btn btn-outline-secondary px-4 py-2">Set Office Hours</a>
-
-        <form asp-action="UnavailableToday"
-              method="post"
-              class="d-inline m-0"
-              onsubmit="return confirm('Mark yourself unavailable for today? This will close today\'s consultation slots and notify affected students.');">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-outline-danger px-4 py-2">
-                Unavailable Today
-            </button>
-        </form>
-    </div>
-</div>
 
 @if (TempData["ProfessorSuccess"] != null)
 {
@@ -35,7 +17,6 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
-
 @if (TempData["ProfessorError"] != null)
 {
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -43,7 +24,149 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
+@if (TempData["WorkflowSuccess"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["WorkflowSuccess"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["WorkflowError"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["WorkflowError"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
 
-<div class="pro-card p-4">
-    <p class="pro-subtle mb-0">Student consultation requests will show up here.</p>
+@if (!Model.IsVerified)
+{
+    <div class="alert alert-warning" role="alert">
+        Your account is waiting for admin verification. You can post office hours once it is verified.
+    </div>
+}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="pro-card accent-maroon p-4 h-100">
+            <div class="pro-eyebrow">@DateTime.Now.ToString("dddd · d MMMM yyyy")</div>
+            <h1 class="pro-page-title mb-1">@greeting, @Model.ProfessorName</h1>
+            <p class="pro-subtle mb-3">Review student consultation requests and keep your office hours updated.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-action="Appointments" class="btn btn-maroon px-4">All Requests</a>
+                <a asp-action="Schedule" class="btn btn-outline-soft px-4">Set Office Hours</a>
+                <form asp-action="UnavailableToday" method="post" class="d-inline m-0"
+                      onsubmit="return confirm('Mark yourself unavailable for today? This closes today\'s slots, cancels today\'s bookings, and notifies affected students.');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger px-4">Unavailable Today</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="stat-card accent-gold">
+            <div class="stat-value accent">@Model.PendingCount</div>
+            <div class="stat-note">Awaiting reply</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="stat-card accent-maroon">
+            <div class="stat-value accent">@Model.TodayCount</div>
+            <div class="stat-note">Today</div>
+        </div>
+    </div>
+</div>
+
+@if (Model.RescheduleWaitingCount > 0)
+{
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+        <span>@Model.RescheduleWaitingCount student reschedule request@(Model.RescheduleWaitingCount == 1 ? "" : "s") waiting for your answer.</span>
+        <a asp-action="Appointments" asp-route-status="@AppointmentStatusType.RescheduleRequested" class="btn btn-sm btn-maroon px-3">Review</a>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="pro-eyebrow mb-2">Incoming requests</div>
+
+        @if (!Model.PendingRequests.Any())
+        {
+            <div class="pro-card p-4">
+                <p class="pro-subtle mb-0">No pending requests right now. New student requests will appear here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-3">
+                @foreach (var appt in Model.PendingRequests)
+                {
+                    var studentName = appt.Student?.User != null
+                        ? $"{appt.Student.User.UserFirstName} {appt.Student.User.UserLastName}".Trim()
+                        : $"Student #{appt.StudentId}";
+                    var slot = appt.ConsultationSlot;
+
+                    <div class="pro-card accent-gold p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                            <div>
+                                <h5 class="mb-1">@studentName</h5>
+                                <p class="mb-1">@appt.AppointmentPurpose</p>
+                                @if (slot != null)
+                                {
+                                    <p class="pro-subtle small mb-0">
+                                        @slot.ConsultationDate.ToString("ddd, MMM d") · @FormatTime(slot.StartTime) – @FormatTime(slot.EndTime)
+                                        · @(slot.ConsultationType == ConsultationFormat.FaceToFace ? "Face-to-face" : "Online")
+                                    </p>
+                                }
+                            </div>
+                            <a asp-controller="Remarks" asp-action="Thread" asp-route-appointmentId="@appt.AppointmentId"
+                               class="btn btn-sm btn-outline-soft">Remarks</a>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+                            <form asp-action="Approve" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                <input type="hidden" name="returnTo" value="overview" />
+                                <button type="submit" class="btn btn-sm btn-maroon px-3">Approve</button>
+                            </form>
+
+                            <form asp-action="Decline" method="post" class="d-flex flex-wrap gap-2 align-items-center m-0">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                <input type="hidden" name="returnTo" value="overview" />
+                                <input type="text" name="reason" class="form-control form-control-sm" style="width: 230px;"
+                                       placeholder="Reason for declining..." required />
+                                <button type="submit" class="btn btn-sm btn-outline-danger px-3">Decline</button>
+                            </form>
+
+                            <a asp-action="Appointments" class="btn btn-sm btn-outline-soft px-3">Suggest time</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="pro-card tilt accent-maroon p-4">
+            <div class="pro-eyebrow mb-3">Today's itinerary</div>
+            @if (!Model.TodayAppointments.Any())
+            {
+                <p class="pro-subtle mb-0">No approved consultations today.</p>
+            }
+            else
+            {
+                @foreach (var appt in Model.TodayAppointments)
+                {
+                    var n = appt.Student?.User != null
+                        ? $"{appt.Student.User.UserFirstName} {appt.Student.User.UserLastName}".Trim()
+                        : $"Student #{appt.StudentId}";
+                    <div class="mb-3">
+                        <div class="fw-bold">@FormatTime(appt.ConsultationSlot!.StartTime) · @n</div>
+                        <div class="pro-subtle small">@appt.AppointmentPurpose</div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
 </div>

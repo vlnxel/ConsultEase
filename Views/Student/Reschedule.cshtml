@@ -1,0 +1,66 @@
+@* ===== REQUEST RESCHEDULE (Feature #9, student side) ===== *@
+@model ConsultEase.Models.ViewModels.RescheduleOptionsViewModel
+@using ConsultEase.Models.Enums
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Request Reschedule";
+    ViewData["ActiveNav"] = "appts";
+    string FormatTime(TimeSpan t) => DateTime.Today.Add(t).ToString("h:mm tt");
+}
+
+<a asp-action="MyAppointments" class="pro-subtle small fw-medium text-decoration-none">← Back to my appointments</a>
+
+<div class="mt-2 mb-4">
+    <h1 class="pro-page-title mb-1">Request Reschedule</h1>
+    <p class="pro-subtle mb-0">
+        @Model.ProfessorName · currently
+        @Model.CurrentDate.ToString("ddd, MMM d, yyyy") · @FormatTime(Model.CurrentStart) – @FormatTime(Model.CurrentEnd)
+    </p>
+</div>
+
+@if (TempData["ErrorMessage"] is string errMsg)
+{
+    <div class="alert alert-danger" role="alert">@errMsg</div>
+}
+
+@if (!Model.Slots.Any())
+{
+    <div class="pro-card p-4">
+        <p class="pro-subtle mb-0">This professor has no other open slots right now. Check back later.</p>
+    </div>
+}
+else
+{
+    <form asp-action="RequestReschedule" method="post">
+        <input type="hidden" name="appointmentId" value="@Model.AppointmentId" />
+
+        <div class="pro-card p-4 mb-4">
+            <div class="fw-semibold mb-3">1. Pick a new time</div>
+            <div class="slot-grid">
+                @foreach (var slot in Model.Slots)
+                {
+                    <label class="slot-box slot-available" style="cursor:pointer">
+                        <input type="radio" name="newSlotId" value="@slot.ConsultationId" required class="me-1" />
+                        <span class="slot-time">@slot.Date.ToString("ddd, MMM d")</span>
+                        <div class="slot-time">@FormatTime(slot.StartTime) – @FormatTime(slot.EndTime)</div>
+                        <div class="slot-meta">
+                            @(slot.Format == ConsultationFormat.FaceToFace
+                                ? "Face-to-Face" + (string.IsNullOrWhiteSpace(slot.RoomLocation) ? "" : " · " + slot.RoomLocation)
+                                : "Online")
+                        </div>
+                        <div class="slot-state">@slot.Remaining left</div>
+                    </label>
+                }
+            </div>
+        </div>
+
+        <div class="pro-card p-4 mb-4">
+            <label for="reason" class="form-label">2. Why do you need to change the time?</label>
+            <textarea id="reason" name="reason" class="form-control" rows="3" maxlength="300" required
+                      placeholder="e.g., I have a conflicting class at that time."></textarea>
+            <div class="small pro-subtle mt-2">Your professor must accept before your appointment moves. Until then your current time stays.</div>
+        </div>
+
+        <button type="submit" class="btn btn-maroon px-4">Send Reschedule Request</button>
+    </form>
+}

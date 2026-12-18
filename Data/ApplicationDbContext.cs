@@ -49,6 +49,11 @@ namespace ConsultEase.Data
     {
         relationship.DeleteBehavior = DeleteBehavior.Restrict;
     }
+
+    // One system rating per student per appointment (stops double-click duplicates in the database itself)
+    modelBuilder.Entity<SystemRating>()
+        .HasIndex(r => new { r.AppointmentId, r.StudentId })
+        .IsUnique();
 }
 
     }

@@ -8,5 +8,8 @@ namespace ConsultEase.Models.ViewModels
         public AppointmentStatusType? SelectedStatus { get; set; }
         public List<Appointment> Appointments { get; set; } = new();
         public List<ProfessorSlotRowViewModel> AvailableSlots { get; set; } = new();
+
+        // Open reschedule requests, keyed by appointment id
+        public Dictionary<int, PendingRescheduleInfo> PendingReschedules { get; set; } = new();
     }
 }

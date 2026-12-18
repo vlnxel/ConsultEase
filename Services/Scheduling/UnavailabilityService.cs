@@ -78,10 +78,35 @@ namespace ConsultEase.Services.Scheduling
                 // Collect active (Pending or Approved) appointments on today's slots
                 var activeAppts = slot.Appointments
                     .Where(a => a.AppointmentStatus == AppointmentStatusType.Pending
-                             || a.AppointmentStatus == AppointmentStatusType.Approved)
+                             || a.AppointmentStatus == AppointmentStatusType.Approved
+                             || a.AppointmentStatus == AppointmentStatusType.RescheduleRequested)
                     .ToList();
 
                 affectedAppointments.AddRange(activeAppts);
+            }
+
+            // 2b. Spec #10: active bookings for today become "Cancelled due to emergency"
+            //     (and each change is written to the audit history).
+            foreach (var appt in affectedAppointments)
+            {
+                var oldStatus = appt.AppointmentStatus;
+                appt.AppointmentStatus = AppointmentStatusType.CancelledDueToEmergency;
+                appt.UpdatedAt = DateTime.UtcNow;
+                _auditService.RecordStatusChange(
+                    appt.AppointmentId,
+                    userId,
+                    oldStatus,
+                    AppointmentStatusType.CancelledDueToEmergency);
+            }
+
+            // Any reschedule request still waiting on these appointments is closed too
+            var affectedIds = affectedAppointments.Select(a => a.AppointmentId).ToList();
+            if (affectedIds.Count > 0)
+            {
+                var openRequests = await _context.RescheduleRequests
+                    .Where(r => affectedIds.Contains(r.AppointmentId) && r.Status == RescheduleStatusType.Pending)
+                    .ToListAsync();
+                foreach (var r in openRequests) r.Status = RescheduleStatusType.Declined;
             }
 
             await _context.SaveChangesAsync();
@@ -103,7 +128,7 @@ namespace ConsultEase.Services.Scheduling
                     await _notificationService.CreateAsync(
                         appt.Student.UserId,
                         appt.AppointmentId,
-                        $"{profName} marked themselves unavailable today ({today:MMM dd, yyyy}). Your consultation \"{appt.AppointmentPurpose}\" may need rescheduling or cancellation.{noteSuffix}"
+                        $"{profName} marked themselves unavailable today ({today:MMM dd, yyyy}). Your consultation \"{appt.AppointmentPurpose}\" was cancelled due to an emergency. Please book a new slot.{noteSuffix}"
                     );
                     notifiedCount++;
                 }

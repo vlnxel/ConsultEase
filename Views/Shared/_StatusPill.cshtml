@@ -13,6 +13,7 @@
         case AppointmentStatusType.Completed:               css = "pill-completed"; label = "Completed"; break;
         case AppointmentStatusType.RescheduleRequested:     css = "pill-resched";   label = "Reschedule Requested"; break;
         case AppointmentStatusType.CancelledDueToEmergency: css = "pill-cancelled"; label = "Cancelled (Emergency)"; break;
+        case AppointmentStatusType.Rescheduled:             css = "pill-resched";   label = "Rescheduled"; break;
         case AppointmentStatusType.CancelledByStudent:      css = "pill-cancelled"; label = "Cancelled"; break;
         default:                                            css = "pill-cancelled"; label = Model.ToString(); break;
     }

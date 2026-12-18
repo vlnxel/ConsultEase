@@ -107,6 +107,7 @@ builder.Services.AddScoped<IAdminFacultyService, AdminFacultyService>();
 builder.Services.AddScoped<IAdminAcademicService, AdminAcademicService>();
 builder.Services.AddScoped<IProfessorScheduleService, ProfessorScheduleService>();
 builder.Services.AddScoped<IProfessorAppointmentService, ProfessorAppointmentService>();
+builder.Services.AddScoped<IRescheduleService, RescheduleService>();
 builder.Services.AddScoped<IAppointmentAuditService, AppointmentAuditService>();
 builder.Services.AddScoped<ConsultEase.Services.Communication.ISystemRatingService, ConsultEase.Services.Communication.SystemRatingService>();
 builder.Services.AddScoped<IAdminDashboardNotifier, SignalRAdminDashboardNotifier>();

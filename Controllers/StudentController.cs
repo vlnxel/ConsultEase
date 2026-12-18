@@ -14,18 +14,21 @@ namespace ConsultEase.Controllers
         private readonly IStudentConsultationService _consultationService;
         private readonly IAppointmentAuditService _auditService;
         private readonly ISystemRatingService _ratingService;
+        private readonly IRescheduleService _rescheduleService;
         private readonly IWebHostEnvironment _environment;
 
         public StudentController(
             IStudentConsultationService consultationService,
             IWebHostEnvironment environment,
             IAppointmentAuditService auditService,
-            ISystemRatingService ratingService)
+            ISystemRatingService ratingService,
+            IRescheduleService rescheduleService)
         {
             _consultationService = consultationService;
             _environment = environment;
             _auditService = auditService;
             _ratingService = ratingService;
+            _rescheduleService = rescheduleService;
         }
 
         // Feature #2: Search & filter verified professors
@@ -120,7 +123,7 @@ namespace ConsultEase.Controllers
                 model,
                 studentIdClaim,
                 userIdClaim,
-                _environment.WebRootPath);
+                _environment.ContentRootPath);
 
             if (!result.Success)
             {
@@ -157,7 +160,59 @@ namespace ConsultEase.Controllers
                 ? await _ratingService.GetRatedAppointmentIdsAsync(userIdClaim.Value)
                 : new HashSet<int>();
 
+            ViewBag.PendingReschedules = userIdClaim.HasValue
+                ? await _rescheduleService.GetPendingAsync(viewModel.Appointments.Select(a => a.AppointmentId), userIdClaim.Value)
+                : new Dictionary<int, PendingRescheduleInfo>();
+
             return View(viewModel);
+        }
+
+        // Feature #9: page where the student picks a new time for an active appointment
+        [HttpGet]
+        public async Task<IActionResult> Reschedule(int appointmentId)
+        {
+            var userId = GetUserId();
+            if (!userId.HasValue) return RedirectToAction(nameof(MyAppointments));
+
+            var vm = await _rescheduleService.GetOptionsAsync(appointmentId, userId.Value, false);
+            if (vm == null) return NotFound();
+            return View(vm);
+        }
+
+        // Feature #9: student sends the reschedule request (professor must accept)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RequestReschedule(int appointmentId, int newSlotId, string reason)
+        {
+            var userId = GetUserId();
+            if (!userId.HasValue) return RedirectToAction(nameof(MyAppointments));
+
+            var result = await _rescheduleService.RequestAsync(appointmentId, userId.Value, false, newSlotId, reason);
+            if (result.Success)
+            {
+                TempData["SuccessMessage"] = "Reschedule request sent. Your professor must accept it before the time changes.";
+                return RedirectToAction(nameof(MyAppointments));
+            }
+
+            TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not send the reschedule request.";
+            return RedirectToAction(nameof(Reschedule), new { appointmentId });
+        }
+
+        // Feature #9: student accepts / declines a reschedule the PROFESSOR asked for
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RespondReschedule(int appointmentId, bool accept)
+        {
+            var userId = GetUserId();
+            if (!userId.HasValue) return RedirectToAction(nameof(MyAppointments));
+
+            var result = await _rescheduleService.RespondAsync(appointmentId, userId.Value, false, accept);
+            if (result.Success)
+                TempData["SuccessMessage"] = accept ? "Reschedule accepted. Your appointment was moved." : "Reschedule declined. Your appointment stays as it was.";
+            else
+                TempData["ErrorMessage"] = result.ErrorMessage ?? "Could not answer the reschedule request.";
+
+            return RedirectToAction(nameof(MyAppointments));
         }
 
         // Feature #13: Submit System Smoothness Rating (completed appointments only)

@@ -6,6 +6,7 @@ namespace ConsultEase.Services.Admin
     public interface IAdminAcademicService
     {
         Task<AuthOperationResult> CreateCourseAsync(CreateCourseInputModel input);
+        Task<AuthOperationResult> EditCourseAsync(EditCourseInputModel input);
         Task<AuthOperationResult> ToggleCourseActiveAsync(int courseId);
         Task<AuthOperationResult> CreateSectionAsync(CreateSectionInputModel input);
         Task<AuthOperationResult> AssignProfessorCourseAsync(AssignProfessorCourseInputModel input);

@@ -16,6 +16,7 @@
     <title>Admin Control Panel — ConsultEase</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 </head>
 <body class="admin-shell">
 
@@ -509,7 +510,8 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-end">
-                                                    <form asp-action="ToggleCourseActive" method="post" class="m-0">
+                                                    <button type="button" class="btn btn-outline-subtle btn-sm px-3 me-1 edit-course-btn" data-id="@course.CourseId" data-code="@course.CourseCode" data-name="@course.CourseName" data-tab="courses">Edit</button>
+                                                    <form asp-action="ToggleCourseActive" method="post" class="m-0 d-inline">
                                                         @Html.AntiForgeryToken()
                                                         <input type="hidden" name="courseId" value="@course.CourseId" />
                                                         <button type="submit" class="btn btn-outline-subtle btn-sm px-3">
@@ -633,7 +635,8 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-end">
-                                                    <form asp-action="ToggleCourseActive" method="post" class="m-0">
+                                                    <button type="button" class="btn btn-outline-subtle btn-sm px-3 me-1 edit-course-btn" data-id="@course.CourseId" data-code="@course.CourseCode" data-name="@course.CourseName" data-tab="subjects">Edit</button>
+                                                    <form asp-action="ToggleCourseActive" method="post" class="m-0 d-inline">
                                                         @Html.AntiForgeryToken()
                                                         <input type="hidden" name="returnTab" value="subjects" />
                                                         <input type="hidden" name="courseId" value="@course.CourseId" />
@@ -1288,5 +1291,42 @@
             connection.start().catch((err) => console.error("SignalR connection error:", err));
         })();
     </script>
+
+<div class="modal fade" id="editCourseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content admin-modal-content">
+            <form asp-action="EditCourse" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="CourseId" id="editCourseId" />
+                <input type="hidden" name="returnTab" id="editCourseTab" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit subject</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="editCourseCode">Course code</label>
+                    <input class="form-control mb-3" id="editCourseCode" name="CourseCode" maxlength="30" required />
+                    <label class="form-label" for="editCourseName">Course title</label>
+                    <input class="form-control" id="editCourseName" name="CourseName" maxlength="150" required />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-subtle" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-maroon">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    document.querySelectorAll('.edit-course-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('editCourseId').value = btn.dataset.id;
+            document.getElementById('editCourseCode').value = btn.dataset.code;
+            document.getElementById('editCourseName').value = btn.dataset.name;
+            document.getElementById('editCourseTab').value = btn.dataset.tab;
+            new bootstrap.Modal(document.getElementById('editCourseModal')).show();
+        });
+    });
+</script>
 </body>
 </html>

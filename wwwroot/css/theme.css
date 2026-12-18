@@ -1,0 +1,175 @@
+/* ============================================================================
+   ConsultEase theme — matches the target design PDF (UI.pdf)
+   Warm cream "soft" surfaces, PUP maroon + gold accents, Inter typography.
+   Load this AFTER professor.css / student.css / auth.css / admin.css.
+   Everything is driven by the variables below, so one edit re-colors the app.
+   ============================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+    /* palette (sampled from the design) */
+    --ce-cream:        #ebe4d6;   /* page background */
+    --ce-cream-light:  #f3eee3;   /* raised surface highlight */
+    --ce-cream-deep:   #e0d8c7;   /* inputs / pressed */
+    --ce-maroon:       #6b0f1a;
+    --ce-maroon-dark:  #52091a;
+    --ce-maroon-soft:  #8a1c2b;
+    --ce-gold:         #d9a323;
+    --ce-ink:          #2a1a18;
+    --ce-muted:        #6e625b;
+    --ce-green:        #2e7d46;
+    --ce-line:         rgba(107, 15, 26, .14);
+
+    /* the soft raised look: light shadow top-left, dark shadow bottom-right */
+    --ce-raise:   8px 8px 18px rgba(128, 104, 66, .26), -8px -8px 18px rgba(255, 255, 255, .8);
+    --ce-raise-sm: 4px 4px 10px rgba(128, 104, 66, .24), -4px -4px 10px rgba(255, 255, 255, .8);
+    --ce-inset:   inset 3px 3px 7px rgba(128, 104, 66, .22), inset -3px -3px 7px rgba(255, 255, 255, .75);
+    --ce-radius:  28px;
+    --ce-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+    /* re-point the old variables so every existing page picks up the palette */
+    --pro-maroon: var(--ce-maroon);
+    --pro-maroon-dark: var(--ce-maroon-dark);
+    --pro-border: var(--ce-line);
+    --pro-surface: var(--ce-cream-light);
+    --pro-text: var(--ce-ink);
+    --pro-muted: var(--ce-muted);
+
+    --maroon: var(--ce-maroon);          /* auth.css */
+    --maroon-dark: var(--ce-maroon-dark);
+    --maroon-hover: var(--ce-maroon-dark);
+    --blush: var(--ce-cream-light);
+    --blush-border: var(--ce-line);
+    --bg-canvas: var(--ce-cream);
+    --surface: var(--ce-cream);
+    --ink: var(--ce-ink);
+    --muted: var(--ce-muted);
+    --border: var(--ce-line);
+    --radius-card: var(--ce-radius);
+    --radius-btn: 999px;
+
+    --pup-maroon: var(--ce-maroon);      /* admin.css */
+    --pup-maroon-dark: var(--ce-maroon-dark);
+    --pup-gold: var(--ce-gold);
+    --surface-muted: var(--ce-cream-light);
+    --border-subtle: var(--ce-line);
+    --text-primary: var(--ce-ink);
+    --text-muted: var(--ce-muted);
+}
+
+/* ---------- base ---------- */
+body.pro-shell, body.auth-body, body.admin-shell {
+    background: var(--ce-cream) !important;
+    color: var(--ce-ink);
+    font-family: var(--ce-font) !important;
+}
+h1, h2, h3, h4, h5, .pro-page-title, .hero-title, .auth-card-title { font-family: var(--ce-font); letter-spacing: -.02em; }
+.pro-page-title, .hero-title { font-weight: 800; }
+.pro-eyebrow {
+    font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ce-maroon);
+}
+
+/* ---------- top bar: floating soft pill ---------- */
+.pro-topbar, .admin-topbar, .auth-topbar {
+    background: var(--ce-cream) !important;
+    border: 0 !important;
+    border-radius: 999px;
+    box-shadow: var(--ce-raise-sm);
+    margin: 1rem auto 0; max-width: calc(100% - 2rem);
+}
+.pro-brand, .brand-name { font-weight: 800; color: var(--ce-ink); }
+.pro-nav-link { color: var(--ce-maroon); font-weight: 600; border-bottom: 0; padding: .45rem .8rem; border-radius: 999px; }
+.pro-nav-link:hover { color: var(--ce-maroon-dark); background: var(--ce-cream-light); }
+.pro-nav-link.active { color: #fff; background: var(--ce-maroon); border-bottom: 0; box-shadow: var(--ce-raise-sm); }
+.pro-role-pill, .role-pill, .hero-badge, .admin-role-pill {
+    background: var(--ce-gold); color: var(--ce-ink); font-weight: 700;
+}
+
+/* ---------- cards: raised cream with a coloured left bar ---------- */
+.pro-card, .stat-card, .prof-card, .portal-card, .auth-card, .admin-kpi-card, .admin-table-card, .selection-bar {
+    background: var(--ce-cream) !important;
+    border: 0 !important;
+    border-radius: var(--ce-radius) !important;
+    box-shadow: var(--ce-raise);
+    position: relative;
+}
+.pro-card::before, .stat-card::before, .prof-card::before {
+    content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 5px;
+    border-radius: 0 6px 6px 0; background: var(--ce-maroon);
+}
+.pro-card.accent-gold::before, .stat-card.accent-gold::before { background: var(--ce-gold); }
+.pro-card.accent-maroon::before, .stat-card.accent-maroon::before { background: var(--ce-maroon); }
+.pro-card.tilt { transform: rotate(.6deg); }
+.pro-card .pro-card, .pro-table-wrap .pro-card { box-shadow: none; }
+.pro-table-wrap { border: 0; border-radius: var(--ce-radius); box-shadow: var(--ce-raise); background: var(--ce-cream); }
+.pro-table thead th { background: var(--ce-cream-light); color: var(--ce-muted); }
+.pro-table td { border-color: var(--ce-line); }
+
+.stat-value { font-weight: 800; }
+.stat-value.accent { color: var(--ce-maroon); }
+
+/* ---------- buttons: maroon pills ---------- */
+.btn-maroon, .btn-portal-primary, .auth-submit-btn {
+    background: var(--ce-maroon) !important; border: 0 !important; color: #fff !important;
+    border-radius: 999px !important; font-weight: 700;
+    box-shadow: 4px 4px 10px rgba(82, 9, 26, .35), -3px -3px 8px rgba(255, 255, 255, .6);
+}
+.btn-maroon:hover, .btn-portal-primary:hover, .auth-submit-btn:hover { background: var(--ce-maroon-dark) !important; }
+.btn-maroon:disabled { background: #b59a98 !important; box-shadow: none; }
+.btn-outline-soft, .btn-portal-outline, .btn-outline-subtle {
+    background: var(--ce-cream) !important; color: var(--ce-maroon) !important; border: 0 !important;
+    border-radius: 999px !important; font-weight: 600; box-shadow: var(--ce-raise-sm);
+}
+.btn-outline-soft:hover { background: var(--ce-cream-light) !important; }
+.btn-outline-danger { border-radius: 999px; font-weight: 600; }
+.btn-success { background: var(--ce-green); border-color: var(--ce-green); border-radius: 999px; }
+
+/* ---------- inputs: pressed-in ---------- */
+.pro-shell .form-control, .pro-shell .form-select, .auth-input, .provision-input, .admin-search-input {
+    background: var(--ce-cream-deep) !important; border: 0 !important; border-radius: 16px !important;
+    box-shadow: var(--ce-inset); color: var(--ce-ink);
+}
+.pro-shell .form-control:focus, .pro-shell .form-select:focus, .auth-input:focus {
+    box-shadow: var(--ce-inset), 0 0 0 .2rem rgba(217, 163, 35, .35) !important;
+}
+
+/* ---------- tabs / chips / switches ---------- */
+.filter-tab, .date-chip, .scope-switch, .course-tag {
+    background: var(--ce-cream) !important; border: 0 !important; box-shadow: var(--ce-raise-sm); color: var(--ce-maroon);
+}
+.filter-tab, .date-chip { border-radius: 999px !important; font-weight: 600; }
+.scope-switch { border-radius: 999px; }
+.filter-tab.active, .date-chip.active, .scope-switch a.active { background: var(--ce-maroon) !important; color: #fff !important; }
+.pro-toggle .btn { box-shadow: var(--ce-raise-sm); background: var(--ce-cream); border: 0; color: var(--ce-maroon); }
+.pro-toggle .btn-check:checked + .btn { background: var(--ce-maroon); color: #fff; }
+
+/* ---------- status pills (palette from the design) ---------- */
+.pill { font-weight: 700; letter-spacing: .02em; }
+.pill-pending   { background: #f6e6b8; color: #7a5300; }
+.pill-approved  { background: #d7ead9; color: var(--ce-green); }
+.pill-declined  { background: #f0cfd0; color: #8a1c2b; }
+.pill-completed { background: #e3d9c7; color: var(--ce-maroon); }
+.pill-resched   { background: #f4dfc0; color: #8a4a00; }
+.pill-cancelled { background: #ddd5c6; color: #5b514a; }
+.pill-open      { background: #d7ead9; color: var(--ce-green); }
+.pill-full      { background: #f0cfd0; color: #8a1c2b; }
+.pill-closed    { background: #ddd5c6; color: #5b514a; }
+.pill-f2f       { background: #efe3c9; color: var(--ce-maroon); }
+.pill-online    { background: #e3d9c7; color: var(--ce-ink); }
+
+/* ---------- cinema-style slot picker ---------- */
+.slot-box { border-radius: 20px; border: 0; box-shadow: var(--ce-raise-sm); }
+.slot-available { background: #d7ead9; color: #1d5a31; }
+.slot-selected  { background: #dbe3f3; color: #17356f; box-shadow: var(--ce-inset); outline: 2px solid #1a47a0; }
+.slot-disabled  { background: var(--ce-cream-deep); color: #8f847b; box-shadow: var(--ce-inset); }
+.slot-full      { background: #f0cfd0; color: #8a1c2b; box-shadow: var(--ce-inset); }
+
+/* ---------- misc ---------- */
+.alert { border: 0; border-radius: 20px; box-shadow: var(--ce-raise-sm); }
+a { color: var(--ce-maroon); }
+.pro-subtle { color: var(--ce-muted); }
+@media (max-width: 767.98px) {
+    :root { --ce-radius: 22px; }
+    .pro-card.tilt { transform: none; }
+}

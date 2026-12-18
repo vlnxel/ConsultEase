@@ -123,6 +123,16 @@ namespace ConsultEase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditCourse(EditCourseInputModel input, string? returnTab = null)
+        {
+            var result = await _academicService.EditCourseAsync(input);
+            SetStatusMessage(result, $"Updated course {input.CourseCode.Trim().ToUpperInvariant()}.");
+            string targetTab = string.Equals(returnTab, "subjects", StringComparison.OrdinalIgnoreCase) ? "subjects" : "courses";
+            return RedirectToAction(nameof(Index), new { tab = targetTab });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleCourseActive(int courseId, string? returnTab = null)
         {
             var result = await _academicService.ToggleCourseActiveAsync(courseId);

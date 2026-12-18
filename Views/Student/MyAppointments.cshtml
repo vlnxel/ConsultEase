@@ -6,7 +6,9 @@
     ViewData["Title"] = "My Appointments";
     ViewData["ActiveNav"] = "appts";
     string currentFilter = string.IsNullOrWhiteSpace(Model.StatusFilter) ? "All" : Model.StatusFilter;
-    var tabs = new[] { "All", "Pending", "Approved", "Declined", "Completed", "Cancelled" };
+    var tabs = new[] { "All", "Pending", "Approved", "RescheduleRequested", "Declined", "Completed", "Cancelled" };
+    var pendingReschedules = ViewBag.PendingReschedules as Dictionary<int, ConsultEase.Models.ViewModels.PendingRescheduleInfo>
+        ?? new Dictionary<int, ConsultEase.Models.ViewModels.PendingRescheduleInfo>();
     string FormatTime(TimeSpan t) => DateTime.Today.Add(t).ToString("h:mm tt");
     var ratedIds = ViewBag.RatedAppointmentIds as HashSet<int> ?? new HashSet<int>();
 }
@@ -34,7 +36,7 @@
     {
         bool isActive = string.Equals(currentFilter, tab, StringComparison.OrdinalIgnoreCase);
         <a asp-action="MyAppointments" asp-route-status="@(tab == "All" ? null : tab)"
-           class="filter-tab @(isActive ? "active" : "")">@tab</a>
+           class="filter-tab @(isActive ? "active" : "")">@(tab == "RescheduleRequested" ? "Reschedule" : tab)</a>
     }
 </div>
 
@@ -90,7 +92,7 @@ else
 
                 @if (!string.IsNullOrWhiteSpace(appt.AttachmentPath))
                 {
-                    <div class="mb-2"><a href="@appt.AttachmentPath" target="_blank" rel="noopener noreferrer" class="small">View attached file</a></div>
+                    <div class="mb-2"><a asp-controller="Attachments" asp-action="Download" asp-route-appointmentId="@appt.AppointmentId" target="_blank" rel="noopener noreferrer" class="small">View attached file</a></div>
                 }
 
                 <div class="pro-subtle small mb-3">
@@ -120,6 +122,44 @@ else
                         </div>
                     }
                 </div>
+
+                @* ---------- Reschedule (feature #9) ---------- *@
+                @if (pendingReschedules.TryGetValue(appt.AppointmentId, out var pend) && appt.AppointmentStatus == AppointmentStatusType.RescheduleRequested)
+                {
+                    <div class="border-top pt-3 mt-3">
+                        <div class="small fw-semibold mb-1">Reschedule request</div>
+                        <div class="small mb-2">
+                            @(pend.RequestedByMe ? "You asked to move this to" : pend.RequestedByName + " asked to move this to")
+                            <strong>@pend.NewDate.ToString("ddd, MMM d, yyyy") · @FormatTime(pend.NewStart) – @FormatTime(pend.NewEnd)</strong>
+                            <span class="pro-subtle">(@pend.Reason)</span>
+                        </div>
+                        @if (pend.RequestedByMe)
+                        {
+                            <div class="small pro-subtle">Waiting for your professor to answer. Your current time stays until they accept.</div>
+                        }
+                        else
+                        {
+                            <div class="d-flex gap-2">
+                                <form asp-action="RespondReschedule" method="post" class="m-0">
+                                    <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                    <input type="hidden" name="accept" value="true" />
+                                    <button type="submit" class="btn btn-maroon btn-sm px-3">Accept new time</button>
+                                </form>
+                                <form asp-action="RespondReschedule" method="post" class="m-0">
+                                    <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                    <input type="hidden" name="accept" value="false" />
+                                    <button type="submit" class="btn btn-outline-soft btn-sm px-3">Decline</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                }
+                else if (appt.AppointmentStatus == AppointmentStatusType.Pending || appt.AppointmentStatus == AppointmentStatusType.Approved)
+                {
+                    <div class="mt-3 text-end">
+                        <a asp-action="Reschedule" asp-route-appointmentId="@appt.AppointmentId" class="btn btn-outline-soft btn-sm px-3">Request Reschedule</a>
+                    </div>
+                }
 
                 @* ---------- Cancel: only while the request is still Pending ---------- *@
                 @if (appt.AppointmentStatus == AppointmentStatusType.Pending)

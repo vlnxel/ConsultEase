@@ -150,6 +150,17 @@ namespace ConsultEase.Models.ViewModels
         public string CourseName { get; set; } = "";
     }
 
+    public class EditCourseInputModel
+    {
+        public int CourseId { get; set; }
+
+        [Required]
+        public string CourseCode { get; set; } = "";
+
+        [Required]
+        public string CourseName { get; set; } = "";
+    }
+
     public class CreateSectionInputModel
     {
         [Required]

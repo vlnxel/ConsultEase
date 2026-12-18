@@ -4,6 +4,7 @@ using ConsultEase.Models.Enums;
 using ConsultEase.Models.ViewModels;
 using ConsultEase.Services.Scheduling;
 using ConsultEase.Services.Appointments;
+using ConsultEase.Services.Communication;
 using Microsoft.Data.SqlClient;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -14,13 +15,16 @@ namespace ConsultEase.Services.Student
     {
         private readonly ApplicationDbContext _context;
         private readonly IAppointmentAuditService _auditService;
+        private readonly INotificationService _notificationService;
 
         public StudentConsultationService(
             ApplicationDbContext context,
-            IAppointmentAuditService auditService)
+            IAppointmentAuditService auditService,
+            INotificationService notificationService)
         {
             _context = context;
             _auditService = auditService;
+            _notificationService = notificationService;
         }
 
         // Feature #2: Search & filter verified professors
@@ -412,7 +416,7 @@ namespace ConsultEase.Services.Student
                         return (false, "Attachment file size must not exceed 10 MB.", null);
                     }
 
-                    var uploadsFolder = Path.Combine(webRootPath, "uploads", "appointments");
+                    var uploadsFolder = Path.Combine(webRootPath, "App_Data", "uploads", "appointments");   // webRootPath param now receives the app ROOT folder
                     Directory.CreateDirectory(uploadsFolder);
 
                     var uniqueFileName = $"{Guid.NewGuid():N}{extension}";
@@ -421,7 +425,7 @@ namespace ConsultEase.Services.Student
                     await using var stream = new FileStream(fullFilePath, FileMode.Create);
                     await model.AttachmentFile.CopyToAsync(stream);
 
-                    savedAttachmentPath = $"/uploads/appointments/{uniqueFileName}";
+                    savedAttachmentPath = uniqueFileName;   // served only through AttachmentsController
                 }
 
                 var appointment = new Appointment
@@ -439,6 +443,19 @@ namespace ConsultEase.Services.Student
                 _auditService.RecordStatusChange(appointment.AppointmentId, student.UserId, null, AppointmentStatusType.Pending);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+
+                // Feature #8: tell the professor a new request arrived (their bell lights up).
+                // Done AFTER the commit so a notification problem can never undo the booking.
+                if (slot.Professor?.UserId > 0)
+                {
+                    string studentName = $"{student.User?.UserFirstName} {student.User?.UserLastName}".Trim();
+                    if (string.IsNullOrWhiteSpace(studentName)) studentName = "A student";
+
+                    await _notificationService.CreateAsync(
+                        slot.Professor.UserId,
+                        appointment.AppointmentId,
+                        $"New consultation request from {studentName} for {slot.ConsultationDate:MMM dd, yyyy} ({DateTime.Today.Add(slot.StartTime):h:mm tt}).");
+                }
 
                 return (true, null, appointment.AppointmentId);
             }

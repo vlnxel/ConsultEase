@@ -109,6 +109,9 @@ namespace ConsultEase.Models.ViewModels
 
         [Required]
         public string TemporaryPassword { get; set; } = "";
+
+        public List<int> CourseIds { get; set; } = new();
+        public List<int> SectionIds { get; set; } = new();
     }
 
     public class EditProfessorInputModel

@@ -1,0 +1,106 @@
+@model ConsultEase.Models.ViewModels.RemarkThreadViewModel
+@{
+    bool isProfessor = User.IsInRole("Professor");
+    Layout = isProfessor ? "_ProfessorLayout" : "_StudentLayout";
+    ViewData["Title"] = "Remarks & Notes";
+    ViewData["ActiveNav"] = isProfessor ? "appointments" : "appts";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="pro-page-title mb-1">Remarks &amp; Notes</h1>
+        <p class="pro-subtle mb-0">
+            <strong>@Model.AppointmentPurpose</strong>
+            &bull; Student: @Model.StudentName
+            &bull; Professor: @Model.ProfessorName
+        </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <partial name="_StatusPill" model="Model.AppointmentStatus" />
+        @if (isProfessor)
+        {
+            <a asp-controller="Professor" asp-action="Appointments" class="btn btn-outline-soft btn-sm px-3">
+                &larr; Back to Requests
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Student" asp-action="MyAppointments" class="btn btn-outline-soft btn-sm px-3">
+                &larr; Back to My Appointments
+            </a>
+        }
+    </div>
+</div>
+
+@if (TempData["RemarkSuccess"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["RemarkSuccess"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["RemarkError"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["RemarkError"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="pro-card p-4 mb-4">
+    @if (!Model.Remarks.Any())
+    {
+        <p class="pro-subtle text-center py-4 mb-0">
+            No remarks yet. Leave a note below to start the conversation.
+        </p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var remark in Model.Remarks)
+            {
+                <div class="p-3 rounded-3 @(remark.IsCurrentUser ? "ms-md-5" : "me-md-5")"
+                     style="@(remark.IsCurrentUser
+                         ? "background-color: #fdf8f8; border: 1px solid #ead4d6;"
+                         : "background-color: #f8f9fa; border: 1px solid #e9ecef;")">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-semibold small">@remark.AuthorName</span>
+                            <span class="badge rounded-pill @(remark.AuthorRole == "Professor" ? "text-white" : "bg-secondary")"
+                                  style="@(remark.AuthorRole == "Professor" ? "background-color: #6b0f1a;" : "") font-size: 0.68rem;">
+                                @remark.AuthorRole
+                            </span>
+                        </div>
+                        <span class="pro-subtle small">
+                            @remark.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt")
+                        </span>
+                    </div>
+                    <p class="mb-0" style="white-space: pre-wrap;">@remark.Message</p>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<div class="pro-card p-4">
+    <form asp-controller="Remarks" asp-action="Add" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="AppointmentId" />
+
+        <div class="mb-3">
+            <label asp-for="NewMessage" class="form-label fw-semibold">Add a note or reply</label>
+            <textarea asp-for="NewMessage"
+                      class="form-control"
+                      rows="3"
+                      placeholder="Write a remark (e.g., please bring your printed lab quiz #2)..."
+                      required></textarea>
+            <span asp-validation-for="NewMessage" class="text-danger small"></span>
+        </div>
+
+        <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-maroon px-4 py-2">Post Remark</button>
+        </div>
+    </form>
+</div>

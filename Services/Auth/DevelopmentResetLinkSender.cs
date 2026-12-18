@@ -18,13 +18,19 @@ namespace ConsultEase.Services.Auth
 
         public Task<string?> SendResetLinkAsync(string recipientEmail, string resetUrl)
         {
-            _logger.LogInformation(
-                "Password reset link generated for {Email}: {ResetUrl}",
-                recipientEmail,
-                resetUrl);
+            if (_environment.IsDevelopment())
+            {
+                _logger.LogInformation(
+                    "Password reset link generated for {Email}: {ResetUrl}",
+                    recipientEmail,
+                    resetUrl);
+                return Task.FromResult<string?>(resetUrl);
+            }
 
-            string? previewUrl = _environment.IsDevelopment() ? resetUrl : null;
-            return Task.FromResult(previewUrl);
+            _logger.LogInformation(
+                "Password reset requested for {Email}; no external mail sender is configured.",
+                recipientEmail);
+            return Task.FromResult<string?>(null);
         }
     }
 }

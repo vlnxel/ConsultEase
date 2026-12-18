@@ -3,6 +3,7 @@ using ConsultEase.Data;
 using ConsultEase.Models.Appointments;
 using ConsultEase.Models.Enums;
 using ConsultEase.Services.Communication;
+using ConsultEase.Services.Scheduling;
 
 namespace ConsultEase.Services.Appointments
 {
@@ -191,10 +192,10 @@ namespace ConsultEase.Services.Appointments
             if (newSlot.ConsultationDate.Date + newSlot.StartTime <= DateTime.Now)
                 return AppointmentWorkflowResult.Fail("New consultation slot must be in the future.");
 
+   
             var activeCount = newSlot.Appointments.Count(a =>
-                a.AppointmentStatus == AppointmentStatusType.Pending ||
-                a.AppointmentStatus == AppointmentStatusType.Approved ||
-                a.AppointmentStatus == AppointmentStatusType.Rescheduled);
+                SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus));
+
 
             if (activeCount >= newSlot.MaxStudents)
                 return AppointmentWorkflowResult.Fail("The selected consultation slot is already full.");

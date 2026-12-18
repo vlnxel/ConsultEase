@@ -39,7 +39,7 @@
     <style>
         .rating-filter.active {
             background-color: var(--pup-maroon);
-            border-color: var(--pup-maroon);
+            border: none;
             color: #ffffff;
             font-weight: 600;
         }
@@ -79,7 +79,7 @@
         }
     </style>
 </head>
-<body>
+<body class="admin-shell">
     <header class="admin-topbar">
         <div class="container-xl d-flex align-items-center justify-content-between gap-3">
             <div class="d-flex align-items-center gap-4">
@@ -183,7 +183,7 @@
                             int pct = total > 0 ? (int)Math.Round(row.Count * 100.0 / total) : 0;
                             <div class="d-flex align-items-center gap-2 breakdown-row" data-score="@row.Score">
                                 <span class="text-muted" style="width: 2.1rem;">@row.Score★</span>
-                                <div class="progress flex-grow-1" style="height: 6px; background: #f1f3f5;">
+                                <div class="progress flex-grow-1" style="height: 6px; background: var(--surface-muted);">
                                     <div class="progress-bar" style="width: @pct%; background: var(--pup-maroon);"></div>
                                 </div>
                                 <span class="text-muted text-end" style="width: 1.6rem;">@row.Count</span>
@@ -195,7 +195,7 @@
             </div>
         </div>
 
-        <div class="admin-table-card">
+        <div class="admin-table-card overflow-hidden">
             <div class="table-responsive">
                 <table class="table admin-table align-middle mb-0" id="ratingsTable">
                     <thead>

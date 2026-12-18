@@ -72,15 +72,15 @@
 
         @if (Model.Items.Count == 0)
         {
-            <div class="card border-0 shadow-sm p-5 text-center">
+            <div class="admin-table-card p-5 text-center">
                 <p class="text-muted mb-0">No archived consultations match this filter.</p>
             </div>
         }
         else
         {
-            <div class="card border-0 shadow-sm">
+            <div class="admin-table-card overflow-hidden">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
+                    <table class="table admin-table table-hover align-middle mb-0">
                         <thead>
                             <tr>
                                 <th class="ps-4">ID</th>

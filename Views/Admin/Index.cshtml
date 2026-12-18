@@ -532,7 +532,7 @@
                             <span class="fw-semibold">Student Blocks / Sections</span>
                             <span class="text-muted small">@Model.Sections.Count blocks</span>
                         </div>
-                        <div class="p-3 d-flex flex-wrap gap-2">
+                        <div class="p-3 d-flex flex-wrap gap-2" style="max-height: 220px; overflow-y: auto;">
                             @if (!Model.Sections.Any())
                             {
                                 <span class="text-muted small">No student blocks added yet.</span>
@@ -652,6 +652,73 @@
         }
 
     </main>
+    
+<style>
+    #provisionProfessorModal .modal-content {
+        background-color: #E4DDD0 !important;
+        border: 1px solid rgba(66, 48, 38, 0.14) !important;
+        box-shadow: 0 22px 44px rgba(36, 27, 24, 0.28) !important;
+    }
+
+    #provisionProfessorModal .provision-inner-box {
+        background-color: #DCD4C5 !important;
+        border: 1px solid rgba(66, 48, 38, 0.12) !important;
+        border-radius: 18px;
+        padding: 1.35rem;
+    }
+
+    #provisionProfessorModal .provision-input,
+    #provisionProfessorModal .provision-input-group .form-control,
+    #provisionProfessorModal .provision-input-group .input-group-text {
+        background-color: #D5CCB9 !important;
+        border: 1px solid rgba(66, 48, 38, 0.14) !important;
+        color: var(--text-primary) !important;
+        box-shadow: inset 2px 2px 5px rgba(120, 108, 92, 0.28),
+                    inset -2px -2px 5px rgba(242, 236, 224, 0.45) !important;
+    }
+
+    #provisionProfessorModal .provision-input {
+        border-radius: 10px !important;
+        padding: 0.55rem 0.85rem;
+    }
+
+    #provisionProfessorModal .provision-input-group .input-group-text {
+        border-right: none !important;
+        border-top-left-radius: 10px !important;
+        border-bottom-left-radius: 10px !important;
+        color: var(--text-muted) !important;
+    }
+
+    #provisionProfessorModal .provision-input-group .form-control {
+        border-left: none !important;
+        border-top-right-radius: 10px !important;
+        border-bottom-right-radius: 10px !important;
+    }
+
+    #provisionProfessorModal .provision-input:focus,
+    #provisionProfessorModal .provision-input-group:focus-within {
+        border-color: var(--pup-maroon) !important;
+        box-shadow: 0 0 0 0.18rem rgba(125, 0, 0, 0.14) !important;
+        border-radius: 10px;
+    }
+
+    #provisionProfessorModal .picker-scroll-box {
+        background-color: #D5CCB9;
+        border: 1px solid rgba(66, 48, 38, 0.14);
+        border-radius: 10px;
+        padding: 0.55rem 0.75rem;
+        max-height: 120px;
+        overflow-y: auto;
+        box-shadow: inset 2px 2px 5px rgba(120, 108, 92, 0.28),
+                    inset -2px -2px 5px rgba(242, 236, 224, 0.45);
+    }
+
+    #provisionProfessorModal .picker-scroll-box .form-check {
+        padding-top: 0.15rem;
+        padding-bottom: 0.15rem;
+        margin-bottom: 0.1rem;
+    }
+</style>
 
     <!-- Modal 1: Provision Professor Account -->
     <div class="modal fade" id="provisionProfessorModal" tabindex="-1" aria-labelledby="provisionProfessorModalLabel" aria-hidden="true">
@@ -692,7 +759,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label small fw-semibold d-block">Courses to assign (optional)</label>
-                                    <div class="border rounded p-2 bg-white" style="max-height: 120px; overflow-y: auto;">
+                                    <div class="picker-scroll-box">
                                         @foreach (var course in Model.Courses.Where(c => c.IsActive))
                                         {
                                             <div class="form-check small mb-1">
@@ -736,7 +803,7 @@
 
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold d-block">Student blocks to assign (optional)</label>
-                                <div class="border rounded p-2 bg-white" style="max-height: 110px; overflow-y: auto;">
+                                <div class="picker-scroll-box">
                                     @foreach (var sec in Model.Sections)
                                     {
                                         <div class="form-check small mb-1">
@@ -885,6 +952,114 @@
             </div>
         </div>
     </div>
+
+    
+<style>
+    #editProfessorModal .modal-content,
+    #resetPasswordModal .modal-content,
+    #confirmStatusModal .modal-content,
+    #createCourseModal .modal-content,
+    #createSectionModal .modal-content,
+    #assignCourseModal .modal-content {
+        background-color: #E4DDD0 !important;
+        border: 1px solid rgba(66, 48, 38, 0.14) !important;
+        border-radius: 26px !important;
+        box-shadow: 0 22px 44px rgba(36, 27, 24, 0.28) !important;
+    }
+
+    #editProfessorModal .modal-header,
+    #resetPasswordModal .modal-header,
+    #confirmStatusModal .modal-header,
+    #createCourseModal .modal-header,
+    #createSectionModal .modal-header,
+    #assignCourseModal .modal-header {
+        border-bottom: 1px solid rgba(66, 48, 38, 0.12) !important;
+        padding: 1.25rem 1.5rem 0.9rem;
+    }
+
+    #editProfessorModal .modal-body,
+    #resetPasswordModal .modal-body,
+    #confirmStatusModal .modal-body,
+    #createCourseModal .modal-body,
+    #createSectionModal .modal-body,
+    #assignCourseModal .modal-body {
+        padding: 1.25rem 1.5rem;
+    }
+
+    #editProfessorModal .modal-footer,
+    #resetPasswordModal .modal-footer,
+    #confirmStatusModal .modal-footer,
+    #createCourseModal .modal-footer,
+    #createSectionModal .modal-footer,
+    #assignCourseModal .modal-footer {
+        border-top: 1px solid rgba(66, 48, 38, 0.12) !important;
+        padding: 0.95rem 1.5rem 1.25rem;
+        gap: 0.5rem;
+    }
+
+    #confirmStatusModal .modal-body {
+        background-color: #DCD4C5;
+        margin: 1rem 1.5rem;
+        padding: 1rem 1.15rem;
+        border-radius: 14px;
+        border: 1px solid rgba(66, 48, 38, 0.12);
+    }
+
+    #confirmStatusModal #confirmModalBody {
+        color: var(--text-primary) !important;
+        font-size: 0.9rem;
+        line-height: 1.45;
+    }
+
+    #editProfessorModal .form-control,
+    #resetPasswordModal .form-control,
+    #createCourseModal .form-control,
+    #createCourseModal .form-select,
+    #createSectionModal .form-control,
+    #createSectionModal .form-select,
+    #assignCourseModal .form-control,
+    #assignCourseModal .form-select {
+        background-color: #D5CCB9 !important;
+        border: 1px solid rgba(66, 48, 38, 0.14) !important;
+        border-radius: 10px !important;
+        color: var(--text-primary) !important;
+        padding: 0.55rem 0.85rem;
+        box-shadow: inset 2px 2px 5px rgba(120, 108, 92, 0.28),
+                    inset -2px -2px 5px rgba(242, 236, 224, 0.45) !important;
+    }
+
+    #editProfessorModal .form-control:focus,
+    #resetPasswordModal .form-control:focus,
+    #createCourseModal .form-control:focus,
+    #createCourseModal .form-select:focus,
+    #createSectionModal .form-control:focus,
+    #createSectionModal .form-select:focus,
+    #assignCourseModal .form-control:focus,
+    #assignCourseModal .form-select:focus {
+        border-color: var(--pup-maroon) !important;
+        box-shadow: 0 0 0 0.18rem rgba(125, 0, 0, 0.14) !important;
+    }
+
+    #editProfessorModal .btn-outline-subtle,
+    #resetPasswordModal .btn-outline-subtle,
+    #confirmStatusModal .btn-outline-subtle,
+    #createCourseModal .btn-outline-subtle,
+    #createSectionModal .btn-outline-subtle,
+    #assignCourseModal .btn-outline-subtle {
+        padding: 0.45rem 1rem;
+    }
+
+    #confirmStatusModal #confirmModalBtn,
+    #editProfessorModal .btn-maroon,
+    #resetPasswordModal .btn-maroon,
+    #createCourseModal .btn-maroon,
+    #createSectionModal .btn-maroon,
+    #assignCourseModal .btn-maroon {
+        border-radius: 12px;
+        padding: 0.45rem 1.1rem;
+        font-weight: 600;
+    }
+</style>
 
     <!-- Modal 4: Confirm Deactivate / Decline -->
     <div class="modal fade" id="confirmStatusModal" tabindex="-1" aria-hidden="true">

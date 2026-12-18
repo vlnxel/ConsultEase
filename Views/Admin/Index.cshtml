@@ -32,6 +32,7 @@
                 <nav class="d-none d-md-flex align-items-center gap-4 ms-2">
                     <a asp-action="Index" asp-route-tab="overview" class="admin-nav-link @(isOverviewContext ? "active" : "")">Overview</a>
                     <a asp-action="Index" asp-route-tab="courses" class="admin-nav-link @(isCoursesTab ? "active" : "")">Courses</a>
+                    <a asp-controller="Admin" asp-action="ConsultationHistory" class="admin-nav-link">History</a>
                 </nav>
             </div>
 

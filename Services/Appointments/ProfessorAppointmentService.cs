@@ -10,13 +10,16 @@ namespace ConsultEase.Services.Appointments
     {
         private readonly ApplicationDbContext _context;
         private readonly INotificationService _notificationService;
+        private readonly IAppointmentAuditService _auditService;
 
         public ProfessorAppointmentService(
             ApplicationDbContext context,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            IAppointmentAuditService auditService)
         {
             _context = context;
             _notificationService = notificationService;
+            _auditService = auditService;
         }
 
         public async Task<List<Appointment>> GetProfessorAppointmentsAsync(
@@ -59,6 +62,7 @@ namespace ConsultEase.Services.Appointments
 
             appointment.AppointmentStatus = AppointmentStatusType.Approved;
             appointment.UpdatedAt = DateTime.UtcNow;
+            _auditService.RecordStatusChange(appointment.AppointmentId, authorUserId, AppointmentStatusType.Pending, AppointmentStatusType.Approved);
 
             if (!string.IsNullOrWhiteSpace(note))
             {
@@ -102,6 +106,7 @@ namespace ConsultEase.Services.Appointments
 
             appointment.AppointmentStatus = AppointmentStatusType.Declined;
             appointment.UpdatedAt = DateTime.UtcNow;
+            _auditService.RecordStatusChange(appointment.AppointmentId, authorUserId, AppointmentStatusType.Pending, AppointmentStatusType.Declined);
 
             appointment.Remarks.Add(new Remark
             {
@@ -137,6 +142,7 @@ namespace ConsultEase.Services.Appointments
 
             appointment.AppointmentStatus = AppointmentStatusType.Completed;
             appointment.UpdatedAt = DateTime.UtcNow;
+            _auditService.RecordStatusChange(appointment.AppointmentId, authorUserId, AppointmentStatusType.Approved, AppointmentStatusType.Completed);
 
             await _context.SaveChangesAsync();
 

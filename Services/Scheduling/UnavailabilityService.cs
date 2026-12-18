@@ -2,6 +2,7 @@ using ConsultEase.Data;
 using ConsultEase.Models.Appointments;
 using ConsultEase.Models.Enums;
 using ConsultEase.Models.Scheduling;
+using ConsultEase.Services.Appointments;
 using ConsultEase.Services.Communication;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,11 +12,16 @@ namespace ConsultEase.Services.Scheduling
     {
         private readonly ApplicationDbContext _context;
         private readonly INotificationService _notificationService;
+        private readonly IAppointmentAuditService _auditService;
 
-        public UnavailabilityService(ApplicationDbContext context, INotificationService notificationService)
+        public UnavailabilityService(
+            ApplicationDbContext context,
+            INotificationService notificationService,
+            IAppointmentAuditService auditService)
         {
             _context = context;
             _notificationService = notificationService;
+            _auditService = auditService;
         }
 
         public async Task<bool> IsUnavailableOnDateAsync(int professorId, DateTime date)

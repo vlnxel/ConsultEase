@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ConsultEase.Models.ViewModels;
+using ConsultEase.Services.Appointments;
 using ConsultEase.Services.Admin;
 using ConsultEase.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
@@ -13,15 +14,18 @@ namespace ConsultEase.Controllers
         private readonly IAdminDashboardService _dashboardService;
         private readonly IAdminFacultyService _facultyService;
         private readonly IAdminAcademicService _academicService;
+        private readonly IAppointmentAuditService _auditService;
 
         public AdminController(
             IAdminDashboardService dashboardService,
             IAdminFacultyService facultyService,
-            IAdminAcademicService academicService)
+            IAdminAcademicService academicService,
+            IAppointmentAuditService auditService)
         {
             _dashboardService = dashboardService;
             _facultyService = facultyService;
             _academicService = academicService;
+            _auditService = auditService;
         }
 
         [HttpGet]
@@ -162,6 +166,17 @@ namespace ConsultEase.Controllers
             {
                 TempData["AdminError"] = result.ErrorMessage ?? "Action could not be completed.";
             }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ConsultationHistory(string? status = null)
+        {
+            var idClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            int.TryParse(idClaim, out int adminUserId);
+            ViewBag.AdminCode = adminUserId > 0 ? $"ADM-{adminUserId:D3}" : "ADM-001";
+
+            var vm = await _auditService.GetHistoryAsync("Admin", null, status);
+            return View(vm);
         }
     }
 }

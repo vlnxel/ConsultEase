@@ -323,3 +323,12 @@ body.admin-shell {
 .provision-input-group .form-control:focus {
     box-shadow: none;
 }
+
+/* Status pills (matches _StatusPill.cshtml) */
+.pill { display: inline-block; font-size: .8rem; font-weight: 600; padding: .22rem .75rem; border-radius: 999px; }
+.pill-pending   { background: #fdf3d9; color: #8a5a00; }
+.pill-approved  { background: #e6f4ea; color: #1b5e2f; }
+.pill-declined  { background: #fde8e6; color: #9b1c1c; }
+.pill-completed { background: #e8f0fe; color: #1a47a0; }
+.pill-resched   { background: #fff0e0; color: #9a4a00; }
+.pill-cancelled { background: #ececec; color: #4a4a4a; }

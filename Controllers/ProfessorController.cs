@@ -14,16 +14,19 @@ namespace ConsultEase.Controllers
     {
         private readonly IProfessorScheduleService _scheduleService;
         private readonly IProfessorAppointmentService _appointmentService;
+        private readonly IAppointmentAuditService _auditService;
         private readonly IUnavailabilityService _unavailabilityService;
 
         public ProfessorController(
             IProfessorScheduleService scheduleService,
             IProfessorAppointmentService appointmentService,
-            IUnavailabilityService unavailabilityService)
+            IUnavailabilityService unavailabilityService,
+            IAppointmentAuditService auditService)
         {
             _scheduleService = scheduleService;
             _appointmentService = appointmentService;
             _unavailabilityService = unavailabilityService;
+            _auditService = auditService;
         }
 
         [HttpGet]
@@ -176,6 +179,13 @@ namespace ConsultEase.Controllers
         {
             string name = User.FindFirstValue(ClaimTypes.Name) ?? "Professor";
             return _scheduleService.GetScheduleAsync(GetUserId(), name);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ConsultationHistory(string? status = null)
+        {
+            var vm = await _auditService.GetHistoryAsync("Professor", GetUserId(), status);
+            return View(vm);
         }
     }
 }

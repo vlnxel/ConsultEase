@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ConsultEase.Models.ViewModels;
+using ConsultEase.Services.Appointments;
 using ConsultEase.Services.Student;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,14 +11,17 @@ namespace ConsultEase.Controllers
     public class StudentController : Controller
     {
         private readonly IStudentConsultationService _consultationService;
+        private readonly IAppointmentAuditService _auditService;
         private readonly IWebHostEnvironment _environment;
 
         public StudentController(
             IStudentConsultationService consultationService,
-            IWebHostEnvironment environment)
+            IWebHostEnvironment environment,
+            IAppointmentAuditService auditService)
         {
             _consultationService = consultationService;
             _environment = environment;
+            _auditService = auditService;
         }
 
         // Feature #2: Search & filter verified professors
@@ -152,6 +156,13 @@ namespace ConsultEase.Controllers
         private int? GetUserId()
         {
             return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ConsultationHistory(string? status = null)
+        {
+            var vm = await _auditService.GetHistoryAsync("Student", GetUserId(), status);
+            return View(vm);
         }
     }
 }

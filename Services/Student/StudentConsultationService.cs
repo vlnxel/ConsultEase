@@ -3,6 +3,7 @@ using ConsultEase.Models.Appointments;
 using ConsultEase.Models.Enums;
 using ConsultEase.Models.ViewModels;
 using ConsultEase.Services.Scheduling;
+using ConsultEase.Services.Appointments;
 using Microsoft.Data.SqlClient;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +13,14 @@ namespace ConsultEase.Services.Student
     public class StudentConsultationService : IStudentConsultationService
     {
         private readonly ApplicationDbContext _context;
+        private readonly IAppointmentAuditService _auditService;
 
-        public StudentConsultationService(ApplicationDbContext context)
+        public StudentConsultationService(
+            ApplicationDbContext context,
+            IAppointmentAuditService auditService)
         {
             _context = context;
+            _auditService = auditService;
         }
 
         // Feature #2: Search & filter verified professors
@@ -431,6 +436,8 @@ namespace ConsultEase.Services.Student
 
                 _context.Appointments.Add(appointment);
                 await _context.SaveChangesAsync();
+                _auditService.RecordStatusChange(appointment.AppointmentId, student.UserId, null, AppointmentStatusType.Pending);
+                await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 return (true, null, appointment.AppointmentId);
@@ -638,6 +645,7 @@ namespace ConsultEase.Services.Student
 
             appointment.AppointmentStatus = AppointmentStatusType.CancelledByStudent;
             appointment.UpdatedAt = DateTime.UtcNow;
+            _auditService.RecordStatusChange(appointment.AppointmentId, userId.Value, AppointmentStatusType.Pending, AppointmentStatusType.CancelledByStudent);
             await _context.SaveChangesAsync();
 
             return (true, null);

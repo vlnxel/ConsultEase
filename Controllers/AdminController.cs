@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ConsultEase.Models.ViewModels;
 using ConsultEase.Services.Appointments;
+using ConsultEase.Services.Communication;
 using ConsultEase.Services.Admin;
 using ConsultEase.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
@@ -15,17 +16,20 @@ namespace ConsultEase.Controllers
         private readonly IAdminFacultyService _facultyService;
         private readonly IAdminAcademicService _academicService;
         private readonly IAppointmentAuditService _auditService;
+        private readonly ISystemRatingService _ratingService;
 
         public AdminController(
             IAdminDashboardService dashboardService,
             IAdminFacultyService facultyService,
             IAdminAcademicService academicService,
-            IAppointmentAuditService auditService)
+            IAppointmentAuditService auditService,
+            ISystemRatingService ratingService)
         {
             _dashboardService = dashboardService;
             _facultyService = facultyService;
             _academicService = academicService;
             _auditService = auditService;
+            _ratingService = ratingService;
         }
 
         [HttpGet]
@@ -169,6 +173,14 @@ namespace ConsultEase.Controllers
         }
 
         [HttpGet]
+        // Feature #13: Admin view for System Smoothness Ratings & Feedback
+        [HttpGet]
+        public async Task<IActionResult> SystemRatings()
+        {
+            var viewModel = await _ratingService.GetAdminRatingsAsync();
+            return View(viewModel);
+        }
+
         public async Task<IActionResult> ConsultationHistory(string? status = null)
         {
             var idClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;

@@ -264,14 +264,14 @@ namespace ConsultEase.Controllers
             return RedirectToAction("Index", "Professor");
         }
 
-        [Authorize(Roles = "Professor")]
+        [AllowAnonymous]
         [HttpGet]
         public IActionResult ChangePassword()
         {
             return View(new ChangePasswordViewModel());
         }
 
-        [Authorize(Roles = "Professor")]
+        [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
         [EnableRateLimiting("AuthThrottle")]

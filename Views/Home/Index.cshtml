@@ -1,6 +1,6 @@
 @{
     Layout = null;
-    ViewData["Title"] = "ConsultEase — Role Selection Index";
+    ViewData["Title"] = "ConsultEase — Academic Consultation Portal";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -8,116 +8,128 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"]</title>
-    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
 </head>
-<body class="auth-body">
-    <header class="auth-topbar">
-        <a asp-controller="Home" asp-action="Index" class="brand-lockup">
-            <img src="~/images/logo.png" asp-append-version="true" alt="ConsultEase Logo" class="brand-logo" />
-            <span class="brand-name">ConsultEase</span>
-        </a>
-    </header>
+<body class="landing-body">
+    <div class="landing-shell">
+        <header class="landing-topbar">
+            <a asp-controller="Home" asp-action="Index" class="brand-lockup">
+                <img src="~/images/logo.png" asp-append-version="true" alt="ConsultEase Logo" class="brand-logo" />
+                <span class="brand-name">ConsultEase</span>
+            </a>
+        </header>
 
-    <main class="role-main">
-        <section class="hero-block">
-            <span class="hero-badge">Academic Consultation Portal</span>
-            <h1 class="hero-title">Choose your portal to get started</h1>
-            <p class="hero-subtitle">
-                Connect with faculty for thesis advising, subject consultations, and office-hour scheduling in one focused workspace.
-            </p>
-        </section>
-
-        <section class="portal-grid" aria-label="Portal role selection">
-            <!-- Student Card -->
-            <article class="portal-card">
-                <div class="card-top">
-                    <div class="card-icon-box" aria-hidden="true">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                            <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"></path>
-                        </svg>
+        <main class="landing-main">
+            <section class="hero-grid" aria-label="Welcome to ConsultEase">
+                <div class="hero-copy">
+                    <span class="hero-badge">Academic Consultation Portal</span>
+                    <h1 class="hero-title">Schedule and Track Academic Consultations</h1>
+                    <p class="hero-subtitle">
+                        Request consultation schedules, track approval status, and prepare consultation notes.
+                    </p>
+                    <div class="hero-actions">
+                        <a asp-controller="Home" asp-action="Portals" class="btn-primary-portal">
+                            <span>Choose Your Portal</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
                     </div>
-                    <span class="role-pill">For Students</span>
                 </div>
 
-                <h2 class="card-title">Student</h2>
-                <p class="card-desc">
-                    Browse professor availability, request 1-on-1 consultation slots, and track your upcoming academic sessions.
-                </p>
+                <aside class="preview-card" aria-label="Sample upcoming consultation session">
+                    <div class="preview-header">
+                        <div class="preview-title-group">
+                            <div class="icon-chip" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="preview-title">Upcoming Session</div>
+                                <div class="preview-code">CON-2026-0418</div>
+                            </div>
+                        </div>
+                        <span class="status-pill">Approved</span>
+                    </div>
 
-                <hr class="card-divider" />
+                    <div class="preview-meta">
+                        <div class="meta-row">
+                            <span class="meta-label">Professor</span>
+                            <span class="meta-value">Prof. Maria Reyes</span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="meta-label">Course</span>
+                            <span class="meta-value">COMP 019</span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="meta-label">Schedule</span>
+                            <span class="meta-value">10:30 AM &ndash; 11:00 AM</span>
+                        </div>
+                    </div>
 
-                <ul class="card-features">
-                    <li>
-                        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <path d="m9 12 2 2 4-4"></path>
-                        </svg>
-                        <span>Sign in or create a student account</span>
-                    </li>
-                    <li>
-                        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <path d="m9 12 2 2 4-4"></path>
-                        </svg>
-                        <span>Book available faculty office hours</span>
-                    </li>
-                </ul>
+                    <div class="preview-notes">
+                        <div class="notes-label">Consultation Notes</div>
+                        <p class="notes-text">
+                            Review ER diagram normalization and finalize Chapter 3 system architecture milestones.
+                        </p>
+                    </div>
+                </aside>
+            </section>
 
-                <a asp-controller="Account" asp-action="StudentPortal" class="btn-portal btn-portal-primary">
-                    <span>Continue as Student</span>
-                    <span aria-hidden="true">&rarr;</span>
-                </a>
-            </article>
-
-            <!-- Professor Card -->
-            <article class="portal-card">
-                <div class="card-top">
-                    <div class="card-icon-box" aria-hidden="true">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="9" cy="7" r="4"></circle>
-                            <rect x="15" y="11" width="7" height="6" rx="1"></rect>
+            <section class="features-grid" aria-label="Core features">
+                <article class="feature-card">
+                    <div class="icon-chip" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
                         </svg>
                     </div>
-                    <span class="role-pill">For Professors</span>
-                </div>
+                    <h2 class="feature-title">Request Schedules</h2>
+                    <p class="feature-desc">
+                        Browse faculty office hours by block or department and reserve an open 30-minute consultation slot.
+                    </p>
+                </article>
 
-                <h2 class="card-title">Professors</h2>
-                <p class="card-desc">
-                    Review incoming student consultation requests, confirm schedules, and publish your weekly office hours.
-                </p>
-
-                <hr class="card-divider" />
-
-                <ul class="card-features">
-                    <li>
-                        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <path d="m9 12 2 2 4-4"></path>
+                <article class="feature-card">
+                    <div class="icon-chip" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <polyline points="12 7 12 12 15 15"></polyline>
                         </svg>
-                        <span>Sign in with admin-issued credentials</span>
-                    </li>
-                    <li>
-                        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <path d="m9 12 2 2 4-4"></path>
+                    </div>
+                    <h2 class="feature-title">Track Approval Status</h2>
+                    <p class="feature-desc">
+                        Follow every request from pending review to faculty confirmation or rescheduling in one clear view.
+                    </p>
+                </article>
+
+                <article class="feature-card">
+                    <div class="icon-chip" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
                         </svg>
-                        <span>Approve or reschedule student requests</span>
-                    </li>
-                </ul>
+                    </div>
+                    <h2 class="feature-title">Prepare Consultation Notes</h2>
+                    <p class="feature-desc">
+                        Outline your questions, thesis topics, and agenda ahead of time so every session stays focused.
+                    </p>
+                </article>
+            </section>
+        </main>
+    </div>
 
-                <a asp-controller="Account" asp-action="ProfessorLogin" class="btn-portal btn-portal-outline">
-                    <span>Continue as Professor</span>
-                    <span aria-hidden="true">&rarr;</span>
-                </a>
-            </article>
-        </section>
-    </main>
-
-    <footer class="auth-footer">
-        <span>ConsultEase Academic Consultation System</span>
-        <span>Having trouble accessing your account? Contact your department administrator.</span>
+    <footer class="landing-footer">
+        <div class="footer-inner">
+            <span>ConsultEase Academic Consultation System</span>
+            <span>Having trouble accessing your account? Contact your department administrator.</span>
+        </div>
     </footer>
 </body>
 </html>

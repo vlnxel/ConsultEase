@@ -157,6 +157,99 @@ namespace ConsultEase.Services.Appointments
             return AppointmentWorkflowResult.Ok();
         }
 
+        public async Task<AppointmentWorkflowResult> RescheduleAsync(
+            int appointmentId,
+            int professorUserId,
+            int authorUserId,
+            int newSlotId,
+            string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                return AppointmentWorkflowResult.Fail("Please provide a reason for rescheduling.");
+
+            var professorId = await ResolveProfessorIdAsync(professorUserId);
+            if (professorId == null)
+                return AppointmentWorkflowResult.Fail("Professor account not found.");
+
+            var appointment = await LoadOwnedAppointmentAsync(appointmentId, professorUserId);
+            if (appointment == null)
+                return AppointmentWorkflowResult.Fail("Consultation request not found.");
+
+            if (appointment.AppointmentStatus != AppointmentStatusType.Pending &&
+                appointment.AppointmentStatus != AppointmentStatusType.Approved)
+            {
+                return AppointmentWorkflowResult.Fail($"Cannot reschedule an appointment that is already {appointment.AppointmentStatus}.");
+            }
+
+            if (appointment.ConsultationId == newSlotId)
+                return AppointmentWorkflowResult.Fail("Please select a different consultation slot.");
+
+            var newSlot = await _context.ConsultationSlots
+                .Include(s => s.Appointments)
+                .FirstOrDefaultAsync(s => s.ConsultationId == newSlotId && s.ProfessorId == professorId.Value);
+
+            if (newSlot == null)
+                return AppointmentWorkflowResult.Fail("Selected consultation slot not found.");
+
+            if (newSlot.IsClosed)
+                return AppointmentWorkflowResult.Fail("The selected consultation slot is closed.");
+
+            if (newSlot.ConsultationDate.Date + newSlot.StartTime <= DateTime.Now)
+                return AppointmentWorkflowResult.Fail("New consultation slot must be in the future.");
+
+            var activeCount = newSlot.Appointments.Count(a =>
+                a.AppointmentStatus == AppointmentStatusType.Pending ||
+                a.AppointmentStatus == AppointmentStatusType.Approved ||
+                a.AppointmentStatus == AppointmentStatusType.Rescheduled);
+
+            if (activeCount >= newSlot.MaxStudents)
+                return AppointmentWorkflowResult.Fail("The selected consultation slot is already full.");
+
+            var oldStatus = appointment.AppointmentStatus;
+
+            appointment.ConsultationId = newSlot.ConsultationId;
+            appointment.AppointmentStatus = AppointmentStatusType.Rescheduled;
+            appointment.UpdatedAt = DateTime.UtcNow;
+
+            appointment.Remarks.Add(new Remark
+            {
+                AuthorId = authorUserId,
+                Message = $"[Rescheduled] {reason.Trim()}",
+                CreatedAt = DateTime.UtcNow
+            });
+
+            _context.RescheduleRequests.Add(new RescheduleRequest
+            {
+                AppointmentId = appointment.AppointmentId,
+                RequestedById = authorUserId,
+                NewSlotId = newSlot.ConsultationId,
+                Reason = reason.Trim(),
+                Status = RescheduleStatusType.Accepted,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            _context.AppointmentHistories.Add(new AppointmentHistory
+            {
+                AppointmentId = appointment.AppointmentId,
+                ChangedById = authorUserId,
+                OldStatus = oldStatus,
+                NewStatus = AppointmentStatusType.Rescheduled,
+                ChangedAt = DateTime.UtcNow
+            });
+
+            await _context.SaveChangesAsync();
+
+            if (appointment.Student?.UserId > 0)
+            {
+                await _notificationService.CreateAsync(
+                    appointment.Student.UserId,
+                    appointment.AppointmentId,
+                    $"Your consultation appointment was rescheduled to {newSlot.ConsultationDate:MMM dd, yyyy} ({newSlot.StartTime:hh\\:mm}): {reason.Trim()}");
+            }
+
+            return AppointmentWorkflowResult.Ok();
+        }
+
         private async Task<int?> ResolveProfessorIdAsync(int professorUserId)
         {
             if (professorUserId <= 0)

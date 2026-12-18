@@ -9,7 +9,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
         <h1 class="pro-page-title mb-1">Consultation Requests</h1>
-        <p class="pro-subtle mb-0">Approve, decline, or complete student consultation bookings.</p>
+        <p class="pro-subtle mb-0">Approve, decline, reschedule, or complete student consultation bookings.</p>
     </div>
     <a asp-action="Schedule" class="btn btn-maroon px-4 py-2">Manage Office Hours</a>
 </div>
@@ -59,6 +59,10 @@ else
             var studentName = appt.Student?.User != null
                 ? $"{appt.Student.User.UserFirstName} {appt.Student.User.UserLastName}".Trim()
                 : $"Student #{appt.StudentId}";
+
+            var candidateSlots = Model.AvailableSlots
+                .Where(s => s.ConsultationId != appt.ConsultationId)
+                .ToList();
 
             <div class="pro-card p-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
@@ -119,6 +123,32 @@ else
                                 <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
                                 <input type="hidden" name="status" value="@Model.SelectedStatus" />
                                 <button type="submit" class="btn btn-sm btn-maroon">Mark Completed</button>
+                            </form>
+                        }
+
+                        @if (appt.AppointmentStatus == AppointmentStatusType.Pending ||
+                             appt.AppointmentStatus == AppointmentStatusType.Approved)
+                        {
+                            <form asp-action="Reschedule" method="post" class="d-flex flex-wrap gap-2 align-items-center m-0">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                <select name="newSlotId" class="form-select form-select-sm" style="width: 240px;" required>
+                                    <option value="">Select new slot...</option>
+                                    @foreach (var slot in candidateSlots)
+                                    {
+                                        <option value="@slot.ConsultationId">
+                                            @slot.Date.ToString("MMM dd, yyyy") (@slot.StartTime.ToString(@"hh\:mm") - @slot.EndTime.ToString(@"hh\:mm"))
+                                        </option>
+                                    }
+                                </select>
+                                <input type="text"
+                                       name="reason"
+                                       class="form-control form-control-sm"
+                                       style="width: 200px;"
+                                       placeholder="Reason for rescheduling..."
+                                       required />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Reschedule</button>
                             </form>
                         }
                     </div>

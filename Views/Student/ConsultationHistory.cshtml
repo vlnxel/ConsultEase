@@ -1,0 +1,92 @@
+@model ConsultEase.Models.ViewModels.ConsultationHistoryViewModel
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Consultation History";
+    ViewData["ActiveNav"] = "history";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Consultation History</h1>
+        <p class="pro-subtle small mb-0">Read-only archive of your past consultations and status transitions.</p>
+    </div>
+    <form method="get" class="d-flex align-items-center gap-2">
+        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="All" selected="@(string.IsNullOrEmpty(Model.StatusFilter) || Model.StatusFilter == "All")">All Statuses</option>
+            <option value="Completed" selected="@(Model.StatusFilter == "Completed")">Completed</option>
+            <option value="Declined" selected="@(Model.StatusFilter == "Declined")">Declined</option>
+            <option value="CancelledByStudent" selected="@(Model.StatusFilter == "CancelledByStudent")">Cancelled by Student</option>
+            <option value="CancelledDueToEmergency" selected="@(Model.StatusFilter == "CancelledDueToEmergency")">Cancelled (Emergency)</option>
+        </select>
+    </form>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="pro-card p-5 text-center">
+        <p class="pro-subtle mb-0">No archived consultations match this filter.</p>
+    </div>
+}
+else
+{
+    <div class="pro-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table pro-table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">ID</th>
+                        <th>Topic</th>
+                        <th>Date &amp; Time</th>
+                        <th>Professor</th>
+                        <th>Status</th>
+                        <th class="pe-4">Remarks &amp; Audit Trail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="ps-4 text-muted small">#@item.AppointmentId</td>
+                        <td class="fw-medium">@item.AppointmentPurpose</td>
+                        <td>
+                            <div class="small fw-medium">@item.ConsultationDate.ToString("MMM dd, yyyy")</div>
+                            <div class="text-muted small">@item.StartTime.ToString(@"hh\:mm") – @item.EndTime.ToString(@"hh\:mm")</div>
+                        </td>
+                        <td>@item.ProfessorName</td>
+                        <td><partial name="_StatusPill" model="item.FinalStatus" /></td>
+                        <td class="pe-4">
+                            @if (item.ProfessorRemarks.Count > 0)
+                            {
+                                <div class="small mb-1">
+                                    <strong>Remarks:</strong>
+                                    <ul class="mb-1 ps-3">
+                                        @foreach (var remark in item.ProfessorRemarks)
+                                        {
+                                            <li>@remark</li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                            @if (item.Transitions.Count > 0)
+                            {
+                                <details class="small text-muted">
+                                    <summary class="cursor-pointer fw-medium">Audit trail (@item.Transitions.Count)</summary>
+                                    <ul class="mb-0 mt-1 ps-3">
+                                        @foreach (var t in item.Transitions)
+                                        {
+                                            <li>
+                                                @(t.OldStatus?.ToString() ?? "Created") &rarr; @t.NewStatus
+                                                by @t.ChangedByName · @t.ChangedAt.ToString("MMM dd, yyyy HH:mm UTC")
+                                            </li>
+                                        }
+                                    </ul>
+                                </details>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

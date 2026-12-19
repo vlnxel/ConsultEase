@@ -1,0 +1,331 @@
+@model ConsultEase.Models.ViewModels.AdminSystemRatingsViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "System Ratings";
+    string adminName = User.Identity?.Name ?? "Admin";
+    int total = Model.TotalRatings;
+    int count5 = Model.Ratings.Count(r => r.RatingScore == 5);
+    int count4 = Model.Ratings.Count(r => r.RatingScore == 4);
+    int count3 = Model.Ratings.Count(r => r.RatingScore == 3);
+    int count2 = Model.Ratings.Count(r => r.RatingScore == 2);
+    int count1 = Model.Ratings.Count(r => r.RatingScore == 1);
+    int withFeedback = Model.Ratings.Count(r => !string.IsNullOrWhiteSpace(r.Feedback));
+    int positive = count5 + count4;
+    int positivePct = total > 0 ? (int)Math.Round(positive * 100.0 / total) : 0;
+
+    (string cssClass, string label) GetTier(int score) => score >= 4
+        ? ("rating-pill tier-high", "Smooth")
+        : score == 3
+            ? ("rating-pill tier-mid", "Okay")
+            : ("rating-pill tier-low", "Needs work");
+
+    var breakdownRows = new[]
+    {
+        (Score: 5, Count: count5),
+        (Score: 4, Count: count4),
+        (Score: 3, Count: count3),
+        (Score: 2, Count: count2),
+        (Score: 1, Count: count1)
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ConsultEase</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <style>
+        .rating-filter.active {
+            background-color: var(--pup-maroon);
+            border: none;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .breakdown-row {
+            cursor: pointer;
+            border-radius: 6px;
+            padding: 2px 4px;
+            transition: background-color 0.15s ease;
+        }
+        .breakdown-row:hover {
+            background-color: rgba(125, 26, 16, 0.05);
+        }
+        .rating-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            border: 1px solid transparent;
+        }
+        .rating-pill.tier-high {
+            background: rgba(125, 26, 16, 0.08);
+            border-color: rgba(125, 26, 16, 0.2);
+            color: var(--pup-maroon);
+        }
+        .rating-pill.tier-mid {
+            background: #fdf3d9;
+            border-color: #f3dfb0;
+            color: #8a5a00;
+        }
+        .rating-pill.tier-low {
+            background: #fde8e6;
+            border-color: #f7c7c2;
+            color: #9b1c1c;
+        }
+    </style>
+</head>
+<body class="admin-shell">
+    <header class="admin-topbar">
+        <div class="container-xl d-flex align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-4">
+                <a asp-controller="Admin" asp-action="Index" class="d-flex align-items-center gap-2 text-decoration-none text-dark py-2">
+                    <img src="~/images/logo.png" asp-append-version="true" alt="ConsultEase Logo" class="admin-logo-img" />
+                    <span class="fw-bold fs-5 tracking-tight">ConsultEase</span>
+                    <span class="admin-role-pill">For Admins</span>
+                </a>
+
+                <nav class="d-none d-md-flex align-items-center gap-4 ms-2">
+                    <a asp-controller="Admin" asp-action="Index" asp-route-tab="overview" class="admin-nav-link">Overview</a>
+                    <a asp-controller="Admin" asp-action="Index" asp-route-tab="courses" class="admin-nav-link">Courses</a>
+                    <a asp-controller="Admin" asp-action="ConsultationHistory" class="admin-nav-link">History</a>
+                    <a asp-controller="Admin" asp-action="SystemRatings" class="admin-nav-link active">Ratings</a>
+                </nav>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 py-2">
+                <div class="text-end lh-sm">
+                    <div class="fw-semibold small">@adminName</div>
+                    <div class="text-muted faculty-code" style="font-size: 0.72rem;">Administrator</div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-subtle btn-sm d-inline-flex align-items-center gap-2 px-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-xl px-4 py-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <h1 class="h3 fw-bold mb-1">System Smoothness Ratings</h1>
+                <p class="text-muted small mb-0">Private student ratings on ConsultEase speed, stability, and booking flow.</p>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="d-flex align-items-center gap-1 flex-wrap" role="group" aria-label="Filter ratings by score">
+                    <button type="button" class="btn btn-outline-subtle btn-sm rating-filter active" data-score="all">All (@total)</button>
+                    <button type="button" class="btn btn-outline-subtle btn-sm rating-filter" data-score="5">5★ (@count5)</button>
+                    <button type="button" class="btn btn-outline-subtle btn-sm rating-filter" data-score="4">4★ (@count4)</button>
+                    <button type="button" class="btn btn-outline-subtle btn-sm rating-filter" data-score="3">3★ (@count3)</button>
+                    <button type="button" class="btn btn-outline-subtle btn-sm rating-filter" data-score="2">2★ (@count2)</button>
+                    <button type="button" class="btn btn-outline-subtle btn-sm rating-filter" data-score="1">1★ (@count1)</button>
+                </div>
+                <button type="button" class="btn btn-outline-subtle btn-sm" id="notesOnlyToggle" aria-pressed="false">
+                    Notes only (@withFeedback)
+                </button>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+                <div class="admin-kpi-card h-100">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="text-muted small fw-medium">Average Smoothness</span>
+                        <span class="admin-kpi-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="admin-kpi-value accent-maroon">
+                        @(total > 0 ? $"{Model.AverageRating:0.0} / 5.0" : "— / 5.0")
+                    </div>
+                    <div class="text-muted small">Composite student rating</div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="admin-kpi-card h-100">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <span class="text-muted small fw-medium">Total Submissions</span>
+                        <span class="admin-kpi-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="admin-kpi-value">@total</div>
+                    <div class="text-muted small">@withFeedback with written notes</div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="admin-kpi-card h-100 d-flex flex-column justify-content-between">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="text-muted small fw-medium">Score Breakdown</span>
+                        <span class="text-muted small">Click row to filter</span>
+                    </div>
+                    <div class="d-flex flex-column gap-1 small">
+                        @foreach (var row in breakdownRows)
+                        {
+                            int pct = total > 0 ? (int)Math.Round(row.Count * 100.0 / total) : 0;
+                            <div class="d-flex align-items-center gap-2 breakdown-row" data-score="@row.Score">
+                                <span class="text-muted" style="width: 2.1rem;">@row.Score★</span>
+                                <div class="progress flex-grow-1" style="height: 6px; background: var(--surface-muted);">
+                                    <div class="progress-bar" style="width: @pct%; background: var(--pup-maroon);"></div>
+                                </div>
+                                <span class="text-muted text-end" style="width: 1.6rem;">@row.Count</span>
+                            </div>
+                        }
+                    </div>
+                    <div class="text-muted small mt-2">@positivePct% rated smooth or very smooth</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-table-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table admin-table align-middle mb-0" id="ratingsTable">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Student</th>
+                            <th>Student No.</th>
+                            <th>Appt #</th>
+                            <th>Score</th>
+                            <th style="min-width: 260px; max-width: 440px;">Feedback</th>
+                            <th class="pe-4 text-nowrap">Submitted</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Ratings.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-5">
+                                    No system smoothness ratings have been submitted yet.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var r in Model.Ratings)
+                            {
+                                var (tierClass, tierLabel) = GetTier(r.RatingScore);
+                                bool hasNote = !string.IsNullOrWhiteSpace(r.Feedback);
+                                <tr data-rating-score="@r.RatingScore" data-has-note="@(hasNote ? "1" : "0")">
+                                    <td class="ps-4 fw-semibold">@r.StudentName</td>
+                                    <td class="text-muted small faculty-code">@r.StudentNumber</td>
+                                    <td class="text-muted small">#@r.AppointmentId</td>
+                                    <td class="text-nowrap">
+                                        <span class="@tierClass" title="@tierLabel">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                                            </svg>
+                                            @r.RatingScore / 5
+                                        </span>
+                                    </td>
+                                    <td class="text-break" style="max-width: 440px;">
+                                        @if (!hasNote)
+                                        {
+                                            <span class="text-muted small">No written feedback</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@r.Feedback</span>
+                                        }
+                                    </td>
+                                    <td class="pe-4 text-muted small text-nowrap">
+                                        @r.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy h:mm tt")
+                                    </td>
+                                </tr>
+                            }
+                            <tr id="filteredEmptyRow" style="display: none;">
+                                <td colspan="6" class="text-center text-muted py-5">
+                                    <div class="mb-2">No ratings match the current filter.</div>
+                                    <button type="button" class="btn btn-outline-subtle btn-sm" id="resetFiltersBtn">Reset Filters</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            let activeScore = 'all';
+            let notesOnly = false;
+
+            const filterButtons = Array.from(document.querySelectorAll('.rating-filter'));
+            const breakdownRows = Array.from(document.querySelectorAll('.breakdown-row'));
+            const notesToggle = document.getElementById('notesOnlyToggle');
+            const resetBtn = document.getElementById('resetFiltersBtn');
+            const dataRows = Array.from(document.querySelectorAll('#ratingsTable tbody tr[data-rating-score]'));
+            const emptyRow = document.getElementById('filteredEmptyRow');
+
+            function applyFilters() {
+                let visibleCount = 0;
+
+                filterButtons.forEach(btn => {
+                    btn.classList.toggle('active', btn.getAttribute('data-score') === activeScore);
+                });
+
+                if (notesToggle) {
+                    notesToggle.classList.toggle('active', notesOnly);
+                    notesToggle.setAttribute('aria-pressed', String(notesOnly));
+                }
+
+                dataRows.forEach(row => {
+                    const scoreMatch = activeScore === 'all' || row.getAttribute('data-rating-score') === activeScore;
+                    const noteMatch = !notesOnly || row.getAttribute('data-has-note') === '1';
+                    const show = scoreMatch && noteMatch;
+                    row.style.display = show ? '' : 'none';
+                    if (show) visibleCount++;
+                });
+
+                if (emptyRow) {
+                    emptyRow.style.display = (dataRows.length > 0 && visibleCount === 0) ? '' : 'none';
+                }
+            }
+
+            filterButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeScore = btn.getAttribute('data-score') || 'all';
+                    applyFilters();
+                });
+            });
+
+            breakdownRows.forEach(row => {
+                row.addEventListener('click', () => {
+                    const picked = row.getAttribute('data-score') || 'all';
+                    activeScore = activeScore === picked ? 'all' : picked;
+                    applyFilters();
+                });
+            });
+
+            notesToggle?.addEventListener('click', () => {
+                notesOnly = !notesOnly;
+                applyFilters();
+            });
+
+            resetBtn?.addEventListener('click', () => {
+                activeScore = 'all';
+                notesOnly = false;
+                applyFilters();
+            });
+        })();
+    </script>
+</body>
+</html>

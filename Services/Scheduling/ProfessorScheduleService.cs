@@ -51,7 +51,11 @@ namespace ConsultEase.Services.Scheduling
                     RoomLocation = s.RoomLocation,
                     MeetingLink = s.MeetingLink,
                     IsClosed = s.IsClosed,
-                    BookedCount = s.Appointments.Count(a => SeatRules.SeatTakingStatuses.Contains(a.AppointmentStatus))
+                    BookedCount = s.Appointments.Count(a =>
+                        a.AppointmentStatus == AppointmentStatusType.Pending ||
+                        a.AppointmentStatus == AppointmentStatusType.Approved ||
+                        a.AppointmentStatus == AppointmentStatusType.Rescheduled ||
+                        a.AppointmentStatus == AppointmentStatusType.RescheduleRequested)
                 })
                 .ToListAsync();
 

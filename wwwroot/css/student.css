@@ -1,36 +1,86 @@
 /* ============================================================================
-   Student-only styles. The base theme (colors, cards, pills, buttons, table)
-   lives in professor.css and is loaded first by _StudentLayout.
+   Student-only styles. Layered over _StudentLayout / professor.css with
+   neumorphic cream/maroon surfaces while preserving slot-state semantics.
    ============================================================================ */
 
+:root {
+    --stu-canvas: #ECE6DA;
+    --stu-surface: #ECE6DA;
+    --stu-inset: #E3DDD0;
+    --stu-maroon: #6e0f1c;
+    --stu-maroon-dark: #540b15;
+    --stu-text: #1e1815;
+    --stu-muted: #5c534c;
+    --stu-border: rgba(110, 15, 28, 0.1);
+    --stu-shadow-light: rgba(255, 255, 255, 0.85);
+    --stu-shadow-dark: rgba(181, 169, 149, 0.70);
+}
+
 /* ---- Stat cards on the dashboard ---- */
-.stat-card { border: 1px solid var(--pro-border); border-radius: 16px; padding: 1.4rem 1.5rem; background: #fff; height: 100%; }
-.stat-label { font-weight: 600; font-size: 1rem; }
-.stat-value { font-size: 2.4rem; font-weight: 700; line-height: 1.2; margin: .35rem 0; }
-.stat-value.accent { color: var(--pro-maroon); }
-.stat-note { color: var(--pro-muted); font-size: .9rem; }
+.stat-card {
+    border: none;
+    border-radius: 26px;
+    padding: 1.4rem 1.5rem;
+    height: 100%;
+    background: var(--stu-surface);
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
+}
+.stat-label { font-weight: 600; font-size: 1rem; color: var(--stu-text); }
+.stat-value { font-size: 2.4rem; font-weight: 700; line-height: 1.2; margin: .35rem 0; color: var(--stu-text); }
+.stat-value.accent { color: var(--stu-maroon); }
+.stat-note { color: var(--stu-muted); font-size: .9rem; }
 
 /* ---- Filter tabs on My Appointments ---- */
-.filter-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.filter-tabs { display: flex; flex-wrap: wrap; gap: .55rem; }
 .filter-tab {
-    padding: .4rem 1rem; border-radius: 999px; border: 1px solid var(--pro-border);
-    color: var(--pro-muted); text-decoration: none; font-size: .88rem; font-weight: 500; background: #fff;
+    padding: .45rem 1.05rem;
+    border-radius: 999px;
+    border: none;
+    color: var(--stu-muted);
+    text-decoration: none;
+    font-size: .88rem;
+    font-weight: 600;
+    background: var(--stu-surface);
+    box-shadow: -6px -6px 14px 0px rgba(255, 255, 255, 0.85), 6px 6px 14px 0px rgba(181, 169, 149, 0.70);
+    transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
 }
-.filter-tab:hover { background: var(--pro-surface); color: var(--pro-text); }
-.filter-tab.active { background: var(--pro-maroon); border-color: var(--pro-maroon); color: #fff; }
+.filter-tab:hover { color: var(--stu-text); transform: translateY(-1px); }
+.filter-tab.active {
+    background: linear-gradient(145deg, #7c1322, var(--stu-maroon));
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 6px 6px 14px rgba(84, 11, 21, 0.28), -4px -4px 10px var(--stu-shadow-light);
+}
 
 /* ---- Cinema-style slot picker ---- */
 .date-chip {
-    display: inline-block; padding: .5rem 1rem; border-radius: 10px; border: 1px solid var(--pro-border);
-    color: var(--pro-text); text-decoration: none; font-weight: 500; font-size: .9rem; background: #fff;
+    display: inline-block;
+    padding: .5rem 1rem;
+    border-radius: 12px;
+    border: none;
+    color: var(--stu-text);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: .9rem;
+    background: var(--stu-surface);
+    box-shadow: -6px -6px 14px 0px rgba(255, 255, 255, 0.85), 6px 6px 14px 0px rgba(181, 169, 149, 0.70);
 }
-.date-chip:hover { background: var(--pro-surface); }
-.date-chip.active { background: var(--pro-maroon); border-color: var(--pro-maroon); color: #fff; }
+.date-chip:hover { transform: translateY(-1px); }
+.date-chip.active {
+    background: linear-gradient(145deg, #7c1322, var(--stu-maroon));
+    border-color: transparent;
+    color: #fff;
+}
 
 .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .85rem; }
 .slot-box {
-    border-radius: 12px; border: 2px solid transparent; padding: .9rem 1rem; text-align: left;
-    width: 100%; font-family: inherit; transition: transform .08s ease;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    padding: .9rem 1rem;
+    text-align: left;
+    width: 100%;
+    font-family: inherit;
+    transition: transform .08s ease, box-shadow .12s ease;
 }
 .slot-box .slot-time { font-weight: 700; font-size: 1rem; }
 .slot-box .slot-meta { font-size: .8rem; margin-top: .2rem; }
@@ -39,21 +89,62 @@
 .slot-available { background: #e6f4ea; border-color: #9fd3ae; color: #174d27; cursor: pointer; }
 .slot-available:hover { transform: translateY(-2px); }
 .slot-selected  { background: #dbe8ff; border-color: #1a47a0; color: #12337a; cursor: pointer; }
-.slot-disabled  { background: #f1f1f2; border-color: #e0e0e2; color: #8a8a90; cursor: not-allowed; }
+.slot-disabled  { background: var(--stu-inset); border-color: var(--stu-border); color: var(--stu-muted); cursor: not-allowed; }
 .slot-full      { background: #fde8e6; border-color: #f2b8b2; color: #8f1d1d; cursor: not-allowed; }
 
 .legend-dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: .35rem; vertical-align: -1px; }
 
 .selection-bar {
-    position: sticky; bottom: 1rem; background: #fff; border: 1px solid var(--pro-border);
-    border-radius: 14px; padding: .9rem 1.2rem; box-shadow: 0 8px 24px rgba(0,0,0,.08);
+    position: sticky;
+    bottom: 1rem;
+    border: none;
+    border-radius: 22px;
+    padding: .9rem 1.2rem;
+    background: var(--stu-surface);
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
 }
 
 /* ---- Professor cards in the directory ---- */
-.prof-card { border: 1px solid var(--pro-border); border-radius: 16px; background: #fff; height: 100%; padding: 1.4rem; display: flex; flex-direction: column; }
-.course-tag { display: inline-block; background: var(--pro-surface); border: 1px solid var(--pro-border); border-radius: 999px; font-size: .75rem; padding: .15rem .6rem; color: var(--pro-muted); }
+.prof-card {
+    border: none;
+    border-radius: 26px;
+    height: 100%;
+    padding: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    background: var(--stu-surface);
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
+}
+.course-tag {
+    display: inline-block;
+    background: var(--stu-inset);
+    border: 1px solid var(--stu-border);
+    border-radius: 999px;
+    font-size: .75rem;
+    padding: .15rem .65rem;
+    color: var(--stu-muted);
+    box-shadow: inset 2px 2px 5px rgba(168, 156, 138, 0.3), inset -2px -2px 5px rgba(255, 255, 255, 0.7);
+}
 
 /* ---- Scope switch (My Block / All Professors) ---- */
-.scope-switch { display: inline-flex; border: 1px solid var(--pro-border); border-radius: 10px; overflow: hidden; background: #fff; }
-.scope-switch a { padding: .5rem 1.1rem; text-decoration: none; color: var(--pro-muted); font-weight: 500; font-size: .9rem; }
-.scope-switch a.active { background: var(--pro-maroon); color: #fff; }
+.scope-switch {
+    display: inline-flex;
+    border: 1px solid var(--stu-border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--stu-inset);
+    padding: 3px;
+    gap: 3px;
+}
+.scope-switch a {
+    padding: .45rem 1.05rem;
+    border-radius: 9px;
+    text-decoration: none;
+    color: var(--stu-muted);
+    font-weight: 600;
+    font-size: .9rem;
+}
+.scope-switch a.active {
+    background: var(--stu-maroon);
+    color: #fff;
+}

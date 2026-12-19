@@ -1,20 +1,30 @@
 using ConsultEase.Models.Accounts;
 using ConsultEase.Services.Auth;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace ConsultEase.Data
 {
     public class DbSeeder : IDbSeeder
     {
+        private const string DefaultSeedAdminEmail = "mericvinz@pup.edu.ph";
+
         private readonly ApplicationDbContext _context;
         private readonly IPasswordSecurityService _passwordSecurity;
+        private readonly IConfiguration _configuration;
+        private readonly ILogger<DbSeeder> _logger;
 
         public DbSeeder(
             ApplicationDbContext context,
-            IPasswordSecurityService passwordSecurity)
+            IPasswordSecurityService passwordSecurity,
+            IConfiguration configuration,
+            ILogger<DbSeeder> logger)
         {
             _context = context;
             _passwordSecurity = passwordSecurity;
+            _configuration = configuration;
+            _logger = logger;
         }
 
         public async Task SeedAsync()
@@ -87,29 +97,88 @@ namespace ConsultEase.Data
                 return;
             }
 
-            bool adminExists = await _context.Users
+            var candidates = new List<(string Email, string FirstName, string LastName, string? Password)>();
+
+            // Keep existing single-admin config fallback if no Admin exists yet
+            bool anyAdminExists = await _context.Users
                 .AnyAsync(u => u.RoleId == adminRole.RoleId);
 
-            if (adminExists)
+            if (!anyAdminExists)
             {
-                return;
+                string fallbackEmail = string.IsNullOrWhiteSpace(_configuration["SeedAdmin:Email"])
+                    ? DefaultSeedAdminEmail
+                    : _configuration["SeedAdmin:Email"]!.Trim();
+
+                candidates.Add((fallbackEmail, "Meric Vinz", "Catungal", _configuration["SeedAdmin:Password"]));
             }
 
-            var adminUser = new User
+            // Add configured teammate/extra admins (idempotent by email)
+            var extraAdmins = _configuration.GetSection("SeedAdmins").GetChildren();
+            foreach (var section in extraAdmins)
             {
-                RoleId = adminRole.RoleId,
-                UserEmail = "mericvinz@pup.edu.ph",
-                UserFirstName = "Meric Vinz",
-                UserLastName = "Catungal",
-                UserIsVerified = true,
-                UserIsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
+                string? email = section["Email"]?.Trim();
+                string? password = section["Password"];
+                if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+                {
+                    continue;
+                }
 
-            adminUser.UserPassword = _passwordSecurity.HashPassword(adminUser, "team10");
+                string fullName = (section["FullName"] ?? string.Empty).Trim();
+                string firstName = fullName;
+                string lastName = "Admin";
 
-            _context.Users.Add(adminUser);
-            await _context.SaveChangesAsync();
+                int spaceIdx = fullName.LastIndexOf(' ');
+                if (spaceIdx > 0)
+                {
+                    firstName = fullName[..spaceIdx].Trim();
+                    lastName = fullName[(spaceIdx + 1)..].Trim();
+                }
+
+                candidates.Add((email, firstName, lastName, password));
+            }
+
+            bool addedAny = false;
+
+            foreach (var candidate in candidates)
+            {
+                string normalizedEmail = candidate.Email.Trim().ToLowerInvariant();
+                bool emailExists = await _context.Users
+                    .AnyAsync(u => u.UserEmail.ToLower() == normalizedEmail);
+
+                if (emailExists)
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(candidate.Password))
+                {
+                    _logger.LogWarning(
+                        "Skipping admin seed for {Email}: missing password in configuration.",
+                        candidate.Email);
+                    continue;
+                }
+
+                var adminUser = new User
+                {
+                    RoleId = adminRole.RoleId,
+                    UserEmail = candidate.Email.Trim(),
+                    UserFirstName = candidate.FirstName,
+                    UserLastName = candidate.LastName,
+                    UserIsVerified = true,
+                    UserIsActive = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                adminUser.UserPassword = _passwordSecurity.HashPassword(adminUser, candidate.Password);
+
+                _context.Users.Add(adminUser);
+                addedAny = true;
+            }
+
+            if (addedAny)
+            {
+                await _context.SaveChangesAsync();
+            }
         }
     }
 }

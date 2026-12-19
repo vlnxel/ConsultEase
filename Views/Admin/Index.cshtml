@@ -32,6 +32,8 @@
                 <nav class="d-none d-md-flex align-items-center gap-4 ms-2">
                     <a asp-action="Index" asp-route-tab="overview" class="admin-nav-link @(isOverviewContext ? "active" : "")">Overview</a>
                     <a asp-action="Index" asp-route-tab="courses" class="admin-nav-link @(isCoursesTab ? "active" : "")">Courses</a>
+                    <a asp-controller="Admin" asp-action="ConsultationHistory" class="admin-nav-link">History</a>
+                    <a asp-controller="Admin" asp-action="SystemRatings" class="admin-nav-link">Ratings</a>
                 </nav>
             </div>
 
@@ -54,6 +56,32 @@
             </div>
         </div>
     </header>
+
+    <style>
+.alert.alert-success.alert-dismissing {
+    overflow: hidden;
+    opacity: 0;
+    max-height: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-top-width: 0 !important;
+    border-bottom-width: 0 !important;
+    transition:
+        opacity 0.3s ease,
+        max-height 0.35s ease 0.05s,
+        margin 0.35s ease 0.05s,
+        padding 0.35s ease 0.05s,
+        border-width 0.35s ease 0.05s;
+}
+
+@@media (prefers-reduced-motion: reduce) {
+    .alert.alert-success.alert-dismissing {
+        transition: none;
+    }
+}
+    </style>
 
     <main class="container-xl px-4 py-4">
 
@@ -377,13 +405,14 @@
                                 <th>Section</th>
                                 <th>Status</th>
                                 <th>Registered (UTC)</th>
+                                <th class="text-end">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             @if (Model.Students.Count == 0)
                             {
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted py-4">No registered students match the current filter.</td>
+                                    <td colspan="7" class="text-center text-muted py-4">No registered students match the current filter.</td>
                                 </tr>
                             }
                             else
@@ -392,15 +421,46 @@
                                 {
                                     <tr>
                                         <td><span class="faculty-code">@student.StudentNumber</span></td>
-                                        <td>@student.FullName</td>
-                                        <td>@student.Email</td>
+                                        <td class="fw-medium">@student.FullName</td>
+                                        <td class="text-muted">@student.Email</td>
                                         <td>@student.SectionName</td>
                                         <td>
-                                            <span class="badge @(student.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                                            <span class="status-pill @(student.IsActive ? "verified" : "deactivated")">
                                                 @student.StatusLabel
                                             </span>
                                         </td>
                                         <td class="text-muted small">@student.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                        <td class="text-end">
+                                            @if (student.IsActive)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-outline-subtle btn-sm text-danger px-3"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#confirmStatusModal"
+                                                        data-action-url="@Url.Action("ToggleStudentActive", "Admin")"
+                                                        data-entity-name="studentId"
+                                                        data-entity-id="@student.StudentId"
+                                                        data-search="@Model.SearchQuery"
+                                                        data-is-active="false"
+                                                        data-modal-title="Deactivate Student Account"
+                                                        data-modal-body="Deactivate @student.FullName (@student.StudentNumber)? They will immediately lose sign-in access until reactivated."
+                                                        data-confirm-label="Deactivate">
+                                                    Deactivate
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="ToggleStudentActive" method="post" class="m-0 d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="studentId" value="@student.StudentId" />
+                                                    <input type="hidden" name="isActive" value="true" />
+                                                    <input type="hidden" name="search" value="@Model.SearchQuery" />
+                                                    <button type="submit" class="btn btn-outline-subtle btn-sm text-success px-3">
+                                                        Reactivate
+                                                    </button>
+                                                </form>
+                                            }
+                                        </td>
                                     </tr>
                                 }
                             }
@@ -631,13 +691,35 @@
                                     <div class="form-text" style="font-size: 0.76rem;">Leave blank to auto-generate (FAC-@DateTime.UtcNow.Year-XXXX).</div>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-semibold">Assigned courses</label>
-                                    <input type="text" name="AssignedCourses" class="form-control provision-input" placeholder="COMP 019, CS 401" />
+                                    <label class="form-label small fw-semibold d-block">Courses to assign (optional)</label>
+                                    <div class="border rounded p-2 bg-white" style="max-height: 120px; overflow-y: auto;">
+                                        @foreach (var course in Model.Courses.Where(c => c.IsActive))
+                                        {
+                                            <div class="form-check small mb-1">
+                                                <input class="form-check-input prov-course-cb" type="checkbox" name="CourseIds" value="@course.CourseId" id="provCourse_@course.CourseId" />
+                                                <label class="form-check-label" for="provCourse_@course.CourseId">
+                                                    <span class="fw-semibold faculty-code">@course.CourseCode</span> - @course.CourseName
+                                                </label>
+                                            </div>
+                                        }
+                                        @if (!Model.Courses.Any(c => c.IsActive))
+                                        {
+                                            <div class="text-muted small">No active courses available.</div>
+                                        }
+                                    </div>
                                 </div>
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label small fw-semibold">Faculty email</label>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="form-label small fw-semibold mb-0">Faculty email</label>
+                                    <button type="button"
+                                            id="modalGenerateEmailBtn"
+                                            class="btn btn-link p-0 text-decoration-none small fw-semibold"
+                                            style="color: var(--pup-maroon);">
+                                        Generate email
+                                    </button>
+                                </div>
                                 <div class="input-group provision-input-group">
                                     <span class="input-group-text">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -645,7 +727,32 @@
                                             <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
                                         </svg>
                                     </span>
-                                    <input type="email" name="Email" class="form-control" placeholder="e.santos@pup.edu.ph" required />
+                                    <input type="email" name="Email" id="modalFacultyEmailInput" class="form-control" placeholder="e.santos@@pup.edu.ph" required />
+                                </div>
+                                <div class="form-text" id="facultyEmailHint" style="font-size: 0.76rem;">
+                                    Generates a @@pup.edu.ph address from the entered first and last name.
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold d-block">Student blocks to assign (optional)</label>
+                                <div class="border rounded p-2 bg-white" style="max-height: 110px; overflow-y: auto;">
+                                    @foreach (var sec in Model.Sections)
+                                    {
+                                        <div class="form-check small mb-1">
+                                            <input class="form-check-input prov-section-cb" type="checkbox" name="SectionIds" value="@sec.SectionId" id="provSection_@sec.SectionId" />
+                                            <label class="form-check-label" for="provSection_@sec.SectionId">
+                                                @sec.SectionName
+                                            </label>
+                                        </div>
+                                    }
+                                    @if (Model.Sections.Count == 0)
+                                    {
+                                        <div class="text-muted small">No student blocks created yet.</div>
+                                    }
+                                </div>
+                                <div class="form-text" id="provLoadPreview" style="font-size: 0.76rem;">
+                                    Select both courses and student blocks together to assign initial loads (up to 30 pairs), or leave both empty.
                                 </div>
                             </div>
 
@@ -785,8 +892,9 @@
             <div class="modal-content">
                 <form id="confirmStatusForm" method="post">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="professorId" id="confirmProfId" />
+                    <input type="hidden" name="professorId" id="confirmEntityId" />
                     <input type="hidden" name="isActive" id="confirmIsActive" value="false" />
+                    <input type="hidden" name="search" id="confirmSearch" value="" />
                     <div class="modal-header">
                         <h5 class="modal-title fw-bold" id="confirmModalTitle">Confirm Action</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -937,8 +1045,11 @@
         if (confirmModal) {
             confirmModal.addEventListener('show.bs.modal', event => {
                 const btn = event.relatedTarget;
+                const entityInput = document.getElementById('confirmEntityId');
+                entityInput.name = btn.getAttribute('data-entity-name') || 'professorId';
+                entityInput.value = btn.getAttribute('data-entity-id') || btn.getAttribute('data-prof-id') || '';
                 document.getElementById('confirmStatusForm').action = btn.getAttribute('data-action-url');
-                document.getElementById('confirmProfId').value = btn.getAttribute('data-prof-id');
+                document.getElementById('confirmSearch').value = btn.getAttribute('data-search') || '';
                 document.getElementById('confirmIsActive').value = btn.getAttribute('data-is-active');
                 document.getElementById('confirmModalTitle').textContent = btn.getAttribute('data-modal-title');
                 document.getElementById('confirmModalBody').textContent = btn.getAttribute('data-modal-body');
@@ -962,6 +1073,194 @@
                 input.focus();
             }
         });
+    </script>
+
+    <script>
+        (function () {
+            const pupDomain = "\x40pup.edu.ph";
+            const genEmailBtn = document.getElementById("modalGenerateEmailBtn");
+            const provForm = genEmailBtn ? genEmailBtn.closest("form") : null;
+            const emailInput = document.getElementById("modalFacultyEmailInput");
+            const emailHint = document.getElementById("facultyEmailHint");
+
+            function normalizeLetters(val) {
+                return (val || "")
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .toLowerCase()
+                    .replace(/[^a-z]/g, "");
+            }
+
+            function getExistingEmails() {
+                const emails = new Set();
+                document.querySelectorAll("table td").forEach(td => {
+                    const textVal = (td.textContent || "").trim().toLowerCase();
+                    if (textVal.indexOf(String.fromCharCode(64)) !== -1) {
+                        emails.add(textVal);
+                    }
+                });
+                return emails;
+            }
+
+            if (genEmailBtn && provForm && emailInput && emailHint) {
+                genEmailBtn.addEventListener("click", () => {
+                    const firstEl = provForm.querySelector('input[name="FirstName"]');
+                    const middleEl = provForm.querySelector('input[name="MiddleName"]');
+                    const lastEl = provForm.querySelector('input[name="LastName"]');
+
+                    const first = normalizeLetters(firstEl ? firstEl.value : "");
+                    const middle = normalizeLetters(middleEl ? middleEl.value : "");
+                    const last = normalizeLetters(lastEl ? lastEl.value : "");
+
+                    if (!first || !last) {
+                        emailHint.className = "form-text text-danger";
+                        emailHint.style.fontSize = "0.76rem";
+                        emailHint.textContent = "Enter the faculty member's first and last name first to generate a " + pupDomain + " email.";
+                        (!first ? firstEl : lastEl)?.focus();
+                        return;
+                    }
+
+                    const existing = getExistingEmails();
+                    const candidates = [
+                        first[0] + "." + last + pupDomain,
+                        middle ? first[0] + middle[0] + "." + last + pupDomain : null,
+                        first + "." + last + pupDomain
+                    ].filter(Boolean);
+
+                    let selected = candidates.find(c => !existing.has(c));
+                    let adjusted = false;
+                    if (!selected) {
+                        adjusted = true;
+                        let suffix = 2;
+                        while (existing.has(first[0] + "." + last + suffix + pupDomain) && suffix < 100) {
+                            suffix++;
+                        }
+                        selected = first[0] + "." + last + suffix + pupDomain;
+                    } else if (selected !== candidates[0]) {
+                        adjusted = true;
+                    }
+
+                    emailInput.value = selected;
+                    emailHint.className = adjusted ? "form-text text-warning" : "form-text text-success";
+                    emailHint.style.fontSize = "0.76rem";
+                    emailHint.textContent = adjusted
+                        ? "Base address already in use - suggested next available " + pupDomain + " address."
+                        : "Generated " + pupDomain + " address from faculty name.";
+                });
+            }
+
+            const loadPreview = document.getElementById("provLoadPreview");
+            const courseBoxes = Array.from(document.querySelectorAll(".prov-course-cb"));
+            const sectionBoxes = Array.from(document.querySelectorAll(".prov-section-cb"));
+
+            function refreshLoadPreview() {
+                if (!loadPreview) return;
+                const cCount = courseBoxes.filter(b => b.checked).length;
+                const sCount = sectionBoxes.filter(b => b.checked).length;
+                loadPreview.style.fontSize = "0.76rem";
+
+                if (cCount === 0 && sCount === 0) {
+                    loadPreview.className = "form-text";
+                    loadPreview.textContent = "Select both courses and student blocks together to assign initial loads (up to 30 pairs), or leave both empty.";
+                } else if (cCount === 0 || sCount === 0) {
+                    loadPreview.className = "form-text text-warning";
+                    loadPreview.textContent = "Select at least one course and one student block together, or clear both.";
+                } else {
+                    const pairs = cCount * sCount;
+                    loadPreview.className = pairs > 30 ? "form-text text-danger" : "form-text text-success";
+                    loadPreview.textContent = "Will create up to " + pairs + " course-block load(s) (" + cCount + " course(s) x " + sCount + " block(s)).";
+                }
+            }
+
+            courseBoxes.forEach(b => b.addEventListener("change", refreshLoadPreview));
+            sectionBoxes.forEach(b => b.addEventListener("change", refreshLoadPreview));
+        })();
+    </script>
+
+    <script>
+(function () {
+    const SUCCESS_DISMISS_MS = 5500;
+    const DISMISS_DURATION_MS = 420;
+
+    function animateAndRemoveAlert(alertEl) {
+        if (!alertEl || !alertEl.isConnected || alertEl.dataset.dismissing === "true") return;
+        alertEl.dataset.dismissing = "true";
+
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            alertEl.remove();
+            return;
+        }
+
+        const currentHeight = alertEl.getBoundingClientRect().height;
+        alertEl.style.maxHeight = `${currentHeight}px`;
+
+        let cleanedUp = false;
+        const finishRemove = () => {
+            if (cleanedUp) return;
+            cleanedUp = true;
+            if (alertEl.isConnected) {
+                alertEl.remove();
+            }
+        };
+
+        alertEl.addEventListener("transitionend", (event) => {
+            if (event.target === alertEl && event.propertyName === "opacity") {
+                window.setTimeout(finishRemove, 360);
+            }
+        });
+
+        window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+                if (!alertEl.isConnected) return;
+                alertEl.classList.remove("show");
+                alertEl.classList.add("alert-dismissing");
+            });
+        });
+
+        window.setTimeout(finishRemove, SUCCESS_DISMISS_MS + DISMISS_DURATION_MS);
+    }
+
+    function scheduleAutoDismiss(alertEl) {
+        if (!alertEl || alertEl.dataset.autoDismissBound === "true") return;
+        alertEl.dataset.autoDismissBound = "true";
+
+        let timerId = null;
+
+        const startTimer = () => {
+            if (timerId !== null || !alertEl.isConnected || alertEl.dataset.dismissing === "true") return;
+            timerId = window.setTimeout(() => {
+                timerId = null;
+                animateAndRemoveAlert(alertEl);
+            }, SUCCESS_DISMISS_MS);
+        };
+
+        const clearTimer = () => {
+            if (timerId !== null) {
+                window.clearTimeout(timerId);
+                timerId = null;
+            }
+        };
+
+        alertEl.addEventListener("mouseenter", clearTimer);
+        alertEl.addEventListener("mouseleave", startTimer);
+        alertEl.addEventListener("focusin", clearTimer);
+        alertEl.addEventListener("focusout", startTimer);
+        alertEl.addEventListener("closed.bs.alert", clearTimer, { once: true });
+
+        startTimer();
+    }
+
+    function initAutoDismissAlerts() {
+        document.querySelectorAll(".alert.alert-success").forEach(scheduleAutoDismiss);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initAutoDismissAlerts, { once: true });
+    } else {
+        initAutoDismissAlerts();
+    }
+})();
+    })();
     </script>
 
     <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>

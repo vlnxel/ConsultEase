@@ -96,13 +96,13 @@ namespace ConsultEase.Services.Auth
                 .AsNoTracking()
                 .FirstOrDefaultAsync(u => u.UserId == payload.UserId);
 
-            if (user is null)
+            if (user is null || !user.UserIsActive)
             {
                 return false;
             }
 
             return FixedTimeEqualsHex(
-                ComputePasswordFingerprint(user.UserPassword),
+                PasswordResetTokenService.ComputePasswordFingerprint(user.UserPassword),
                 payload.PasswordFingerprint);
         }
 
@@ -117,13 +117,13 @@ namespace ConsultEase.Services.Auth
             var user = await _context.Users
                 .FirstOrDefaultAsync(u => u.UserId == payload.UserId);
 
-            if (user is null)
+            if (user is null || !user.UserIsActive)
             {
                 return new ResetPasswordResult(false, "This password reset link is invalid or has expired.");
             }
 
             if (!FixedTimeEqualsHex(
-                ComputePasswordFingerprint(user.UserPassword),
+                PasswordResetTokenService.ComputePasswordFingerprint(user.UserPassword),
                 payload.PasswordFingerprint))
             {
                 return new ResetPasswordResult(false, "This password reset link has already been used.");
@@ -143,12 +143,6 @@ namespace ConsultEase.Services.Auth
             await _context.SaveChangesAsync();
 
             return new ResetPasswordResult(true, null);
-        }
-
-        private static string ComputePasswordFingerprint(string passwordHash)
-        {
-            byte[] hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(passwordHash));
-            return Convert.ToHexString(hashBytes)[..16];
         }
 
         private static bool FixedTimeEqualsHex(string left, string right)

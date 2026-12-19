@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using ConsultEase.Data;
 using ConsultEase.Models.Accounts;
 using ConsultEase.Models.ViewModels;
@@ -10,13 +13,19 @@ namespace ConsultEase.Services.Admin
     {
         private readonly ApplicationDbContext _context;
         private readonly IPasswordSecurityService _passwordSecurity;
+        private readonly IAdminDashboardNotifier _notifier;
+        private readonly IAdminAcademicService _academicService;
 
         public AdminFacultyService(
             ApplicationDbContext context,
-            IPasswordSecurityService passwordSecurity)
+            IPasswordSecurityService passwordSecurity,
+            IAdminDashboardNotifier notifier,
+            IAdminAcademicService academicService)
         {
             _context = context;
             _passwordSecurity = passwordSecurity;
+            _notifier = notifier;
+            _academicService = academicService;
         }
 
         public async Task<AuthOperationResult> ProvisionProfessorAsync(ProvisionProfessorInputModel input)
@@ -66,14 +75,28 @@ namespace ConsultEase.Services.Admin
                 while (await _context.Professors.AnyAsync(p => p.FacultyNumber.ToUpper() == facultyNumber));
             }
 
-            if (!UniversityEmailPolicy.IsValidProfessorEmail(normalizedEmail))
+            if (!IsStrictPupFacultyEmail(normalizedEmail))
             {
-                return AuthOperationResult.Failure("Professor email must end with @pup.edu.ph.");
+                return AuthOperationResult.Failure("Professor email must be a valid @pup.edu.ph address.");
+            }
+
+            if (!DoesEmailMatchFacultyName(normalizedEmail, firstName, lastName))
+            {
+                return AuthOperationResult.Failure("Professor email must match the faculty member's name (e.g., e.santos@pup.edu.ph).");
             }
 
             if (!StrongPasswordPolicy.IsStrongPassword(input.TemporaryPassword))
             {
                 return AuthOperationResult.Failure(StrongPasswordPolicy.RequirementMessage);
+            }
+
+            var courseIds = input.CourseIds ?? new List<int>();
+            var sectionIds = input.SectionIds ?? new List<int>();
+
+            var loadValidation = await _academicService.ValidateLoadSelectionAsync(courseIds, sectionIds);
+            if (!loadValidation.Succeeded)
+            {
+                return loadValidation;
             }
 
             bool emailExists = await _context.Users
@@ -96,6 +119,8 @@ namespace ConsultEase.Services.Admin
             {
                 return AuthOperationResult.Failure("Professor role is missing in database.");
             }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
             var user = new User
             {
@@ -123,6 +148,17 @@ namespace ConsultEase.Services.Admin
             _context.Professors.Add(professor);
             await _context.SaveChangesAsync();
 
+            var assignResult = await _academicService.AssignProfessorLoadsAsync(
+                professor.ProfessorId,
+                courseIds,
+                sectionIds);
+            if (!assignResult.Succeeded)
+            {
+                await transaction.RollbackAsync();
+                return assignResult;
+            }
+
+            await transaction.CommitAsync();
             return AuthOperationResult.Success(user);
         }
 
@@ -238,6 +274,27 @@ namespace ConsultEase.Services.Admin
             return AuthOperationResult.Success(professor.User);
         }
 
+        public async Task<AuthOperationResult> SetStudentActiveStatusAsync(int studentId, bool isActive)
+        {
+            var student = await _context.Students
+                .Include(s => s.User)
+                .FirstOrDefaultAsync(s => s.StudentId == studentId);
+
+            if (student?.User is null)
+            {
+                return AuthOperationResult.Failure("Student record not found.");
+            }
+
+            student.User.UserIsActive = isActive;
+            await _context.SaveChangesAsync();
+
+            int activeStudents = await _context.Students
+                .CountAsync(s => s.User != null && s.User.UserIsActive);
+            await _notifier.NotifyStudentCountUpdatedAsync(activeStudents);
+
+            return AuthOperationResult.Success(student.User);
+        }
+
         public async Task<AuthOperationResult> ResetProfessorPasswordAsync(ResetProfessorPasswordInputModel input)
         {
             var professor = await _context.Professors
@@ -259,5 +316,67 @@ namespace ConsultEase.Services.Admin
 
             return AuthOperationResult.Success(professor.User);
         }
-    }
+            private static bool IsStrictPupFacultyEmail(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email) || !UniversityEmailPolicy.IsValidProfessorEmail(email))
+            {
+                return false;
+            }
+
+            int atIndex = email.IndexOf('@');
+            if (atIndex <= 0)
+            {
+                return false;
+            }
+
+            string localPart = email[..atIndex];
+            string domainPart = email[(atIndex + 1)..];
+            if (!string.Equals(domainPart, "pup.edu.ph", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            return Regex.IsMatch(localPart, @"^[a-z0-9]+(?:[._-][a-z0-9]+)*$");
+        }
+
+        private static bool DoesEmailMatchFacultyName(string email, string firstName, string lastName)
+        {
+            int atIndex = email.IndexOf('@');
+            if (atIndex <= 0)
+            {
+                return false;
+            }
+
+            string localAlpha = Regex.Replace(email[..atIndex].ToLowerInvariant(), @"[^a-z]", "");
+            string normLast = NormalizeNameLetters(lastName);
+            string normFirst = NormalizeNameLetters(firstName);
+
+            if (string.IsNullOrEmpty(normLast) || string.IsNullOrEmpty(normFirst))
+            {
+                return false;
+            }
+
+            if (localAlpha.Contains(normLast, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            string initialsAndLast = $"{normFirst[0]}{normLast}";
+            return localAlpha.Contains(initialsAndLast, StringComparison.Ordinal);
+        }
+
+        private static string NormalizeNameLetters(string raw)
+        {
+            string decomposed = raw.Normalize(NormalizationForm.FormD);
+            var sb = new StringBuilder(decomposed.Length);
+            foreach (char ch in decomposed)
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark && char.IsLetter(ch))
+                {
+                    sb.Append(char.ToLowerInvariant(ch));
+                }
+            }
+            return sb.ToString();
+        }
+}
 }

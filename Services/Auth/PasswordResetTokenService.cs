@@ -60,7 +60,7 @@ namespace ConsultEase.Services.Auth
             }
         }
 
-        private static string ComputePasswordFingerprint(string passwordHash)
+        public static string ComputePasswordFingerprint(string passwordHash)
         {
             byte[] hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(passwordHash));
             return Convert.ToHexString(hashBytes)[..16];

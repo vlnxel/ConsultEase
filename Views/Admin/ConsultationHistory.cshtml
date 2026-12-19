@@ -1,0 +1,149 @@
+@model ConsultEase.Models.ViewModels.ConsultationHistoryViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Consultation History";
+    string adminName = User.Identity?.Name ?? "Admin";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — ConsultEase</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-shell">
+
+    <header class="admin-topbar">
+        <div class="container-xl px-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-4">
+                <a asp-controller="Admin" asp-action="Index" class="d-flex align-items-center gap-2 text-decoration-none text-dark py-2">
+                    <img src="~/images/logo.png" asp-append-version="true" alt="ConsultEase Logo" class="admin-logo-img" />
+                    <span class="fw-bold fs-5 tracking-tight">ConsultEase</span>
+                    <span class="admin-role-pill">For Admins</span>
+                </a>
+
+                <nav class="d-none d-md-flex align-items-center gap-4 ms-2">
+                    <a asp-controller="Admin" asp-action="Index" asp-route-tab="overview" class="admin-nav-link">Overview</a>
+                    <a asp-controller="Admin" asp-action="Index" asp-route-tab="courses" class="admin-nav-link">Courses</a>
+                    <a asp-controller="Admin" asp-action="ConsultationHistory" class="admin-nav-link active">History</a>
+                    <a asp-controller="Admin" asp-action="SystemRatings" class="admin-nav-link">Ratings</a>
+                </nav>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 py-2">
+                <div class="text-end lh-sm">
+                    <div class="fw-semibold small">@adminName</div>
+                    <div class="text-muted faculty-code" style="font-size: 0.72rem;">@(ViewBag.AdminCode ?? "ADM-001")</div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-subtle btn-sm d-inline-flex align-items-center gap-2 px-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-xl px-4 py-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Consultation History</h1>
+                <p class="text-muted small mb-0">System-wide read-only audit log of archived consultations. Records cannot be modified or deleted.</p>
+            </div>
+            <form method="get" class="d-flex align-items-center gap-2">
+                <label for="statusFilter" class="visually-hidden">Filter by status</label>
+                <select id="statusFilter" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="All" selected="@(string.IsNullOrEmpty(Model.StatusFilter) || Model.StatusFilter == "All")">All Statuses</option>
+                    <option value="Completed" selected="@(Model.StatusFilter == "Completed")">Completed</option>
+                    <option value="Declined" selected="@(Model.StatusFilter == "Declined")">Declined</option>
+                    <option value="CancelledByStudent" selected="@(Model.StatusFilter == "CancelledByStudent")">Cancelled by Student</option>
+                    <option value="CancelledDueToEmergency" selected="@(Model.StatusFilter == "CancelledDueToEmergency")">Cancelled (Emergency)</option>
+                </select>
+            </form>
+        </div>
+
+        @if (Model.Items.Count == 0)
+        {
+            <div class="card border-0 shadow-sm p-5 text-center">
+                <p class="text-muted mb-0">No archived consultations match this filter.</p>
+            </div>
+        }
+        else
+        {
+            <div class="card border-0 shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">ID</th>
+                                <th style="max-width: 260px;">Topic</th>
+                                <th>Date &amp; Time</th>
+                                <th>Student</th>
+                                <th>Professor</th>
+                                <th>Status</th>
+                                <th class="pe-4" style="min-width: 260px; max-width: 420px;">Remarks &amp; Audit Trail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="ps-4 text-muted small">#@item.AppointmentId</td>
+                                <td class="fw-medium text-break" style="max-width: 260px;">@item.AppointmentPurpose</td>
+                                <td class="text-nowrap">
+                                    <div class="small fw-medium">@item.ConsultationDate.ToString("MMM dd, yyyy")</div>
+                                    <div class="text-muted small">@item.StartTime.ToString(@"hh\:mm") – @item.EndTime.ToString(@"hh\:mm")</div>
+                                </td>
+                                <td class="text-break">@item.StudentName</td>
+                                <td class="text-break">@item.ProfessorName</td>
+                                <td class="text-nowrap"><partial name="_StatusPill" model="item.FinalStatus" /></td>
+                                <td class="pe-4 text-break" style="min-width: 260px; max-width: 420px;">
+                                    @if (item.ProfessorRemarks.Count > 0)
+                                    {
+                                        <div class="small mb-1">
+                                            <strong>Remarks:</strong>
+                                            <ul class="mb-1 ps-3">
+                                                @foreach (var remark in item.ProfessorRemarks)
+                                                {
+                                                    <li>@remark</li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    }
+                                    @if (item.Transitions.Count > 0)
+                                    {
+                                        <details class="small text-muted">
+                                            <summary class="fw-medium" style="cursor: pointer;">Audit trail (@item.Transitions.Count)</summary>
+                                            <ul class="mb-0 mt-1 ps-3">
+                                                @foreach (var t in item.Transitions)
+                                                {
+                                                    <li>
+                                                        @(t.OldStatus?.ToString() ?? "Created") &rarr; @t.NewStatus
+                                                        by @t.ChangedByName · @t.ChangedAt.ToString("MMM dd, yyyy HH:mm UTC")
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </details>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

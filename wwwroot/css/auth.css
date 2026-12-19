@@ -548,3 +548,23 @@ body.auth-body {
         grid-template-columns: 1fr;
     }
 }
+
+.remember-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: var(--ink);
+}
+
+.remember-row input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--maroon);
+    cursor: pointer;
+}
+
+.remember-row label {
+    cursor: pointer;
+    user-select: none;
+}

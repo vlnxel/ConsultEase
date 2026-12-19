@@ -29,10 +29,12 @@
                     <a asp-controller="Student" asp-action="Dashboard" class="pro-nav-link @(active == "dashboard" ? "active" : "")">Dashboard</a>
                     <a asp-controller="Student" asp-action="Index" class="pro-nav-link @(active == "find" ? "active" : "")">Find Professors</a>
                     <a asp-controller="Student" asp-action="MyAppointments" class="pro-nav-link @(active == "appts" ? "active" : "")">My Appointments</a>
+                    <a asp-controller="Student" asp-action="ConsultationHistory" class="pro-nav-link @(active == "history" ? "active" : "")">History</a>
                 </nav>
             </div>
 
             <div class="d-flex align-items-center gap-3 py-2">
+                @await Component.InvokeAsync("NotificationBell")
                 <span class="pro-subtle small fw-medium">@studentName</span>
                 <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                     <button type="submit" class="btn btn-outline-soft btn-sm px-3">Sign Out</button>

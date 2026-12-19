@@ -23,13 +23,14 @@
 
                 <nav class="d-none d-md-flex align-items-center gap-4 ms-2">
                     <a asp-controller="Professor" asp-action="Index" class="pro-nav-link @(active == "overview" ? "active" : "")">Overview</a>
-                    @* Requests page belongs to Feature 6 - enable this link when that page exists *@
-                    <a href="#" class="pro-nav-link disabled" aria-disabled="true">Requests</a>
+                    <a asp-controller="Professor" asp-action="Appointments" class="pro-nav-link @(active == "appointments" ? "active" : "")">Requests</a>
                     <a asp-controller="Professor" asp-action="Schedule" class="pro-nav-link @(active == "hours" ? "active" : "")">Office Hours</a>
+                    <a asp-controller="Professor" asp-action="ConsultationHistory" class="pro-nav-link @(active == "history" ? "active" : "")">History</a>
                 </nav>
             </div>
 
             <div class="d-flex align-items-center gap-3 py-2">
+                @await Component.InvokeAsync("NotificationBell")
                 <span class="pro-subtle small fw-medium">@profName</span>
                 <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                     @Html.AntiForgeryToken()

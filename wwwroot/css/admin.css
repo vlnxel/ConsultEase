@@ -4,11 +4,11 @@
     --pup-maroon: #7d0000;
     --pup-maroon-dark: #5e0000;
     --pup-gold: #d4a017;
-    --bg-canvas: #ffffff;
-    --surface-muted: #fafafa;
-    --border-subtle: #e5e5e8;
-    --text-primary: #171717;
-    --text-muted: #5c5c63;
+    --bg-canvas: #ECE6DA;
+    --surface-muted: #E3DDD0;
+    --border-subtle: rgba(66, 48, 38, 0.14);
+    --text-primary: #241b18;
+    --text-muted: #5e534b;
 }
 
 body.admin-shell {
@@ -20,8 +20,14 @@ body.admin-shell {
 }
 
 .admin-topbar {
-    background-color: #ffffff;
-    border-bottom: 1px solid var(--border-subtle);
+    margin: 18px auto 0;
+    max-width: 1320px;
+    width: calc(100% - 2rem);
+    border: none;
+    border-radius: 999px;
+    padding: 4px 20px;
+    background-color: var(--bg-canvas);
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
 }
 
 .admin-logo-img {
@@ -78,26 +84,26 @@ body.admin-shell {
 }
 
 .btn-outline-subtle {
-    background-color: #ffffff;
-    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-canvas);
+    border: none;
     color: var(--text-primary);
     font-weight: 500;
     font-size: 0.86rem;
-    border-radius: 9px;
+    border-radius: 12px;
+    box-shadow: -6px -6px 14px 0px rgba(255, 255, 255, 0.85), 6px 6px 14px 0px rgba(181, 169, 149, 0.70);
 }
 
 .btn-outline-subtle:hover {
     background-color: var(--surface-muted);
-    border-color: #d4d4d8;
-    color: var(--text-primary);
+    color: var(--pup-maroon);
 }
 
 .admin-kpi-card {
-    background-color: #ffffff;
-    border: 1px solid var(--border-subtle);
-    border-radius: 14px;
+    background-color: var(--bg-canvas);
+    border: none;
+    border-radius: 26px;
     padding: 1.35rem 1.5rem;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
 }
 
 .admin-kpi-icon {
@@ -121,11 +127,11 @@ body.admin-shell {
 
 .admin-segmented {
     display: inline-flex;
-    background-color: #f4f4f5;
-    border: 1px solid var(--border-subtle);
-    border-radius: 10px;
-    padding: 0.22rem;
-    gap: 0.2rem;
+    background-color: var(--surface-muted);
+    border: none;
+    border-radius: 999px;
+    padding: 0.25rem;
+    gap: 0.25rem;
 }
 
 .admin-segmented a {
@@ -138,10 +144,10 @@ body.admin-shell {
 }
 
 .admin-segmented a.active {
-    background-color: #ffffff;
+    background-color: var(--bg-canvas);
     color: var(--pup-maroon);
     font-weight: 600;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    box-shadow: -6px -6px 14px 0px rgba(255, 255, 255, 0.85), 6px 6px 14px 0px rgba(181, 169, 149, 0.70);
 }
 
 .admin-search-wrap {
@@ -160,9 +166,9 @@ body.admin-shell {
 
 .admin-search-input {
     padding-left: 2.3rem;
-    border-radius: 10px;
-    border: 1px solid var(--border-subtle);
-    background-color: #ffffff;
+    border-radius: 12px;
+    border: none;
+    background-color: var(--surface-muted);
     font-size: 0.88rem;
 }
 
@@ -172,11 +178,11 @@ body.admin-shell {
 }
 
 .admin-table-card {
-    background-color: #ffffff;
-    border: 1px solid var(--border-subtle);
-    border-radius: 14px;
+    background-color: var(--bg-canvas);
+    border: none;
+    border-radius: 26px;
     overflow: visible;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
 }
 
 .admin-table thead th {
@@ -191,7 +197,8 @@ body.admin-shell {
 .admin-table tbody td {
     padding: 1rem 1.25rem;
     vertical-align: middle;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid rgba(66, 48, 38, 0.08);
+    background-color: transparent;
     font-size: 0.9rem;
 }
 
@@ -234,15 +241,16 @@ body.admin-shell {
     width: 32px;
     height: 32px;
     padding: 0;
-    border-radius: 8px;
-    border: 1px solid var(--border-subtle);
-    background-color: #ffffff;
+    border-radius: 10px;
+    border: none;
+    background-color: var(--bg-canvas);
     color: var(--text-muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
     letter-spacing: 1px;
+    box-shadow: -6px -6px 14px 0px rgba(255, 255, 255, 0.85), 6px 6px 14px 0px rgba(181, 169, 149, 0.70);
 }
 
 .btn-kebab:hover {
@@ -264,23 +272,23 @@ body.admin-shell {
 }
 
 .admin-modal-content {
-    background-color: #ffffff;
-    border: 1px solid var(--border-subtle);
-    border-radius: 16px;
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.16);
+    background-color: var(--bg-canvas);
+    border: none;
+    border-radius: 26px;
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
 }
 
 .provision-inner-box {
-    background-color: #fafafa;
-    border: 1px solid var(--border-subtle);
-    border-radius: 12px;
+    background-color: var(--surface-muted);
+    border: none;
+    border-radius: 16px;
     padding: 1.35rem;
 }
 
 .provision-input {
-    border-radius: 9px;
-    border: 1px solid var(--border-subtle);
-    background-color: #ffffff;
+    border-radius: 10px;
+    border: none;
+    background-color: var(--surface-muted);
     font-size: 0.9rem;
     padding: 0.55rem 0.8rem;
 }
@@ -291,21 +299,20 @@ body.admin-shell {
 }
 
 .provision-input-group .input-group-text {
-    background-color: #ffffff;
-    border: 1px solid var(--border-subtle);
-    border-right: none;
-    border-top-left-radius: 9px;
-    border-bottom-left-radius: 9px;
+    background-color: var(--bg-canvas);
+    border: none;
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
     color: var(--text-muted);
     padding-right: 0.35rem;
 }
 
 .provision-input-group .form-control {
-    border: 1px solid var(--border-subtle);
-    border-left: none;
-    border-top-right-radius: 9px;
-    border-bottom-right-radius: 9px;
-    background-color: #ffffff;
+    border: none;
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-size: 0.9rem;
     padding: 0.55rem 0.8rem 0.55rem 0.35rem;
 }
@@ -322,4 +329,55 @@ body.admin-shell {
 
 .provision-input-group .form-control:focus {
     box-shadow: none;
+}
+
+/* Status pills (matches _StatusPill.cshtml) */
+.pill { display: inline-block; font-size: .8rem; font-weight: 600; padding: .22rem .75rem; border-radius: 999px; }
+.pill-pending   { background: #fdf3d9; color: #8a5a00; }
+.pill-approved  { background: #e6f4ea; color: #1b5e2f; }
+.pill-declined  { background: #fde8e6; color: #9b1c1c; }
+.pill-completed { background: #e8f0fe; color: #1a47a0; }
+.pill-resched   { background: #fff0e0; color: #9a4a00; }
+.pill-cancelled { background: #ececec; color: #4a4a4a; }
+
+/* Scoped Admin Bootstrap overrides */
+body.admin-shell .card,
+body.admin-shell .bg-white,
+body.admin-shell .bg-light {
+    background-color: var(--bg-canvas) !important;
+    color: var(--text-primary);
+}
+
+body.admin-shell .card.border-0.shadow-sm {
+    border-radius: 26px;
+    box-shadow: -10px -10px 20px 0px rgba(255, 255, 255, 0.85), 10px 10px 20px 0px rgba(181, 169, 149, 0.70);
+}
+
+body.admin-shell .dropdown-menu {
+    background-color: var(--bg-canvas);
+    border: none;
+    border-radius: 16px;
+    box-shadow: -6px -6px 14px 0px rgba(255, 255, 255, 0.85), 6px 6px 14px 0px rgba(181, 169, 149, 0.70);
+}
+
+/* Table corners, transparent Bootstrap cells, and SystemRatings parity */
+body.admin-shell .admin-table thead th:first-child {
+    border-top-left-radius: 26px;
+}
+
+body.admin-shell .admin-table thead th:last-child {
+    border-top-right-radius: 26px;
+}
+
+body.admin-shell .table,
+body.admin-shell .table > :not(caption) > * > * {
+    --bs-table-bg: transparent;
+    background-color: transparent !important;
+}
+
+body.admin-shell .rating-filter.active {
+    background-color: var(--pup-maroon) !important;
+    border: none !important;
+    color: #ffffff !important;
+    font-weight: 600;
 }

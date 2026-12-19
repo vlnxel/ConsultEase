@@ -1,3 +1,5 @@
+using System.Text;
+using System.Security.Cryptography;
 using System.Security.Claims;
 using ConsultEase.Models.Accounts;
 using ConsultEase.Models.ViewModels;
@@ -37,6 +39,11 @@ namespace ConsultEase.Controllers
         [HttpGet]
         public async Task<IActionResult> StudentPortal(string? tab = null)
         {
+            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Student"))
+            {
+                return RedirectToAction("Dashboard", "Student");
+            }
+
             var portalModel = new StudentPortalViewModel
             {
                 ActiveTab = string.Equals(tab, "register", StringComparison.OrdinalIgnoreCase)
@@ -162,6 +169,7 @@ namespace ConsultEase.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("AuthThrottle")]
         public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
         {
             if (!ModelState.IsValid)
@@ -224,6 +232,11 @@ namespace ConsultEase.Controllers
         [HttpGet]
         public IActionResult ProfessorLogin()
         {
+            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Professor"))
+            {
+                return RedirectToAction("Index", "Professor");
+            }
+
             return View(new ProfessorLoginViewModel());
         }
 
@@ -251,12 +264,14 @@ namespace ConsultEase.Controllers
             return RedirectToAction("Index", "Professor");
         }
 
+        [AllowAnonymous]
         [HttpGet]
         public IActionResult ChangePassword()
         {
             return View(new ChangePasswordViewModel());
         }
 
+        [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
         [EnableRateLimiting("AuthThrottle")]
@@ -277,10 +292,9 @@ namespace ConsultEase.Controllers
                 return View(model);
             }
 
-            return View(new ChangePasswordViewModel
-            {
-                StatusMessage = "Your password has been updated."
-            });
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            TempData["ProfessorStatusMessage"] = "Your password has been updated. Please sign in with your new password.";
+            return RedirectToAction(nameof(ProfessorLogin));
         }
 
         [HttpPost]
@@ -288,7 +302,7 @@ namespace ConsultEase.Controllers
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return RedirectToAction(nameof(StudentPortal));
+            return RedirectToAction("Index", "Home");
         }
 
         private void ClearValidationKeysExceptPrefix(string allowedPrefix)
@@ -309,12 +323,16 @@ namespace ConsultEase.Controllers
                 ? $"{user.UserFirstName} {user.UserLastName}"
                 : $"{user.UserFirstName} {user.UserMiddleName} {user.UserLastName}";
 
+            string pwdTag = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(user.UserPassword)))[..16];
+
             var claims = new List<Claim>
             {
                 new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
                 new(ClaimTypes.Name, fullName),
                 new(ClaimTypes.Email, user.UserEmail),
-                new(ClaimTypes.Role, roleName)
+                new(ClaimTypes.Role, roleName),
+                new("pwd_tag", pwdTag)
             };
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

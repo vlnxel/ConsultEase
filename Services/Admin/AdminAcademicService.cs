@@ -106,6 +106,96 @@ namespace ConsultEase.Services.Admin
             return AuthOperationResult.Success(new User());
         }
 
+        public async Task<AuthOperationResult> ValidateLoadSelectionAsync(
+            IReadOnlyCollection<int> courseIds,
+            IReadOnlyCollection<int> sectionIds)
+        {
+            var distinctCourses = courseIds.Where(id => id > 0).Distinct().ToList();
+            var distinctSections = sectionIds.Where(id => id > 0).Distinct().ToList();
+
+            if (distinctCourses.Count == 0 && distinctSections.Count == 0)
+            {
+                return AuthOperationResult.Success(new User());
+            }
+
+            if (distinctCourses.Count == 0 || distinctSections.Count == 0)
+            {
+                return AuthOperationResult.Failure("Select at least one course and one student block together, or leave both empty.");
+            }
+
+            int totalPairs = distinctCourses.Count * distinctSections.Count;
+            if (totalPairs > 30)
+            {
+                return AuthOperationResult.Failure($"Too many course-block combinations ({totalPairs}). Limit initial provisioning to 30 assignments.");
+            }
+
+            int validActiveCourses = await _context.Courses
+                .CountAsync(c => distinctCourses.Contains(c.CourseId) && c.CourseIsActive);
+            if (validActiveCourses != distinctCourses.Count)
+            {
+                return AuthOperationResult.Failure("One or more selected courses are inactive or no longer exist.");
+            }
+
+            int validSections = await _context.StudentSections
+                .CountAsync(s => distinctSections.Contains(s.SectionId));
+            if (validSections != distinctSections.Count)
+            {
+                return AuthOperationResult.Failure("One or more selected student blocks no longer exist.");
+            }
+
+            return AuthOperationResult.Success(new User());
+        }
+
+        public async Task<AuthOperationResult> AssignProfessorLoadsAsync(
+            int professorId,
+            IReadOnlyCollection<int> courseIds,
+            IReadOnlyCollection<int> sectionIds)
+        {
+            var validation = await ValidateLoadSelectionAsync(courseIds, sectionIds);
+            if (!validation.Succeeded)
+            {
+                return validation;
+            }
+
+            var distinctCourses = courseIds.Where(id => id > 0).Distinct().ToList();
+            var distinctSections = sectionIds.Where(id => id > 0).Distinct().ToList();
+
+            if (distinctCourses.Count == 0)
+            {
+                return AuthOperationResult.Success(new User());
+            }
+
+            var existingPairs = await _context.ProfessorCourses
+                .Where(pc => pc.ProfessorId == professorId
+                    && distinctCourses.Contains(pc.CourseId)
+                    && distinctSections.Contains(pc.SectionId))
+                .Select(pc => new { pc.CourseId, pc.SectionId })
+                .ToListAsync();
+
+            var existingSet = existingPairs
+                .Select(p => (p.CourseId, p.SectionId))
+                .ToHashSet();
+
+            foreach (int courseId in distinctCourses)
+            {
+                foreach (int sectionId in distinctSections)
+                {
+                    if (!existingSet.Contains((courseId, sectionId)))
+                    {
+                        _context.ProfessorCourses.Add(new ProfessorCourse
+                        {
+                            ProfessorId = professorId,
+                            CourseId = courseId,
+                            SectionId = sectionId
+                        });
+                    }
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return AuthOperationResult.Success(new User());
+        }
+
         public async Task<AuthOperationResult> RemoveAssignmentAsync(int professorCourseId)
         {
             var assignment = await _context.ProfessorCourses

@@ -22,7 +22,7 @@
             <span class="role-pill">For Students</span>
         </div>
 
-        <a asp-controller="Home" asp-action="Index" class="switch-role-link">
+        <a asp-controller="Home" asp-action="Portals" class="switch-role-link">
             <span aria-hidden="true">&larr;</span>
             <span>Switch Role</span>
         </a>
@@ -117,6 +117,11 @@
                         <span asp-validation-for="Login.Password" class="field-error"></span>
                     </div>
 
+                    <div class="remember-row">
+                        <input asp-for="Login.RememberMe" type="checkbox" />
+                        <label asp-for="Login.RememberMe">Remember me on this device</label>
+                    </div>
+
                     <button type="submit" class="btn-portal btn-portal-primary auth-submit-btn">
                         Sign In to Student Portal
                     </button>
@@ -174,6 +179,9 @@
                             <label asp-for="Register.StudentNumber" class="field-label">Student number</label>
                             <input asp-for="Register.StudentNumber"
                                    type="text"
+                                   maxlength="15"
+                                   autocapitalize="characters"
+                                   oninput="this.value = this.value.toUpperCase()"
                                    placeholder="2025-00000-MN-0"
                                    class="auth-input" />
                             <span asp-validation-for="Register.StudentNumber" class="field-error"></span>

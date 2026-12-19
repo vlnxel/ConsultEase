@@ -21,7 +21,7 @@
             <span class="role-pill">For Professors</span>
         </div>
 
-        <a asp-controller="Home" asp-action="Index" class="switch-role-link">
+        <a asp-controller="Home" asp-action="Portals" class="switch-role-link">
             <span aria-hidden="true">&larr;</span>
             <span>Switch Role</span>
         </a>
@@ -33,6 +33,13 @@
             <p class="auth-card-subtitle">
                 Sign in with your admin-issued faculty credentials to manage consultations.
             </p>
+
+            @if (TempData["ProfessorStatusMessage"] is string statusMessage && !string.IsNullOrWhiteSpace(statusMessage))
+            {
+                <div class="validation-banner" role="status">
+                    @statusMessage
+                </div>
+            }
 
             @if (!ViewData.ModelState.IsValid)
             {
@@ -85,6 +92,11 @@
                         </button>
                     </div>
                     <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+
+                <div class="remember-row">
+                    <input asp-for="RememberMe" type="checkbox" />
+                    <label asp-for="RememberMe">Remember me on this device</label>
                 </div>
 
                 <button type="submit" class="btn-portal btn-portal-primary auth-submit-btn">
